@@ -390,6 +390,29 @@ const en = {
       newName: "Name",
       deleteConfirm: "Delete «{name}»? All nested records will be deleted.",
     },
+    io: {
+      export: "Export",
+      import: "Import",
+      cols: {
+        group: "Group",
+        brand: "Brand",
+        model: "Model",
+        modification: "Modification",
+        elements: "Elements",
+      },
+      nothingToExport: "Nothing to export",
+      importedDevices:
+        "Added: groups — {groups}, brands — {brands}, models — {models}, modifications — {modifications}",
+      importedElements: "Added {inserted} of {rows} rows",
+      nothingNew: "Everything in the file already exists — nothing added",
+      skipped: "Skipped {count} row(s) with an empty parent column: {rows}",
+      errBadFile:
+        "Could not read the file. Only .xlsx is supported — re-save the file as .xlsx and try again.",
+      errTooLarge: "File is too large (limit {mb} MB)",
+      errTooManyRows: "Too many rows (limit {max})",
+      errEmpty: "The file contains no data",
+      errFailed: "Import failed: {message}",
+    },
     services: {
       name: "Name",
       price: "Price",

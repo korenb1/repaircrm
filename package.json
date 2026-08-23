@@ -38,7 +38,9 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-hook-form": "^7.54.0",
+    "read-excel-file": "9.3.10",
     "tinymce": "^8.6.0",
+    "write-excel-file": "4.1.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {

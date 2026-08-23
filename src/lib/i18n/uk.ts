@@ -388,6 +388,29 @@ const uk: Dict = {
       newName: "Назва",
       deleteConfirm: "Видалити «{name}»? Усі вкладені записи буде видалено.",
     },
+    io: {
+      export: "Експорт",
+      import: "Імпорт",
+      cols: {
+        group: "Група",
+        brand: "Бренд",
+        model: "Модель",
+        modification: "Модифікація",
+        elements: "Елементи",
+      },
+      nothingToExport: "Немає чого експортувати",
+      importedDevices:
+        "Додано: групи — {groups}, бренди — {brands}, моделі — {models}, модифікації — {modifications}",
+      importedElements: "Додано {inserted} з {rows} рядків",
+      nothingNew: "Усе з файлу вже є — нічого не додано",
+      skipped: "Пропущено рядків з незаповненою батьківською колонкою — {count}: {rows}",
+      errBadFile:
+        "Не вдалося прочитати файл. Підтримується лише .xlsx — збережіть файл як .xlsx і спробуйте знову.",
+      errTooLarge: "Файл завеликий (ліміт {mb} МБ)",
+      errTooManyRows: "Занадто багато рядків (ліміт {max})",
+      errEmpty: "У файлі немає даних",
+      errFailed: "Помилка імпорту: {message}",
+    },
     services: {
       name: "Назва",
       price: "Ціна",

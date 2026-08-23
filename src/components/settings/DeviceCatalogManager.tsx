@@ -14,8 +14,18 @@ import {
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
+import CatalogIoButtons from "@/components/settings/CatalogIoButtons";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n/context";
+import { fmt } from "@/lib/i18n";
+import {
+  exportDeviceCatalog,
+  exportElements,
+  importDeviceCatalog,
+  importElements,
+  type ElementsTable,
+  type ImportResult,
+} from "@/lib/catalog-io";
 import type { EquipmentItem, Group, Malfunction } from "@/lib/types";
 
 interface Row {
@@ -33,6 +43,7 @@ function CatalogColumn({
   onDelete,
   disabled = false,
   placeholder,
+  headerAction,
 }: {
   title: string;
   rows: Row[];
@@ -43,6 +54,8 @@ function CatalogColumn({
   onDelete: (row: Row) => Promise<void>;
   disabled?: boolean;
   placeholder?: string;
+  // Rendered on the right of the column title — used for Import/Export.
+  headerAction?: React.ReactNode;
 }) {
   const T = useT();
   const [adding, setAdding] = useState("");
@@ -69,12 +82,26 @@ function CatalogColumn({
         opacity: disabled ? 0.5 : 1,
       }}
     >
-      <Typography
-        variant="subtitle2"
-        sx={{ px: 1.5, py: 1, fontWeight: 700, borderBottom: "1px solid #e0e0e0" }}
+      <Stack
+        direction="row"
+        sx={{
+          px: 1.5,
+          py: headerAction ? 0.5 : 1,
+          minHeight: 40,
+          alignItems: "center",
+          borderBottom: "1px solid #e0e0e0",
+        }}
       >
-        {title}
-      </Typography>
+        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+          {title}
+        </Typography>
+        {headerAction && (
+          <>
+            <Box sx={{ flexGrow: 1 }} />
+            {headerAction}
+          </>
+        )}
+      </Stack>
       <List dense sx={{ flex: 1, overflowY: "auto", maxHeight: 360, py: 0 }}>
         {rows.length === 0 ? (
           <Typography
@@ -249,12 +276,72 @@ export default function DeviceCatalogManager({
     setMods(data ?? []);
   }
 
+  // Malfunctions / equipment are server-rendered props, so a refresh is all
+  // that's needed to show what the import added.
+  async function importListAndRefresh(table: ElementsTable, matrix: string[][]) {
+    const result = await importElements(supabase, table, matrix);
+    router.refresh();
+    return result;
+  }
+
+  function elementsMessage(r: ImportResult) {
+    const added = r.inserted.elements ?? 0;
+    return added === 0
+      ? T.settings.io.nothingNew
+      : fmt(T.settings.io.importedElements, { inserted: added, rows: r.rows });
+  }
+
+  function devicesMessage(r: ImportResult) {
+    const total =
+      (r.inserted.groups ?? 0) +
+      (r.inserted.brands ?? 0) +
+      (r.inserted.models ?? 0) +
+      (r.inserted.modifications ?? 0);
+    return total === 0
+      ? T.settings.io.nothingNew
+      : fmt(T.settings.io.importedDevices, {
+          groups: r.inserted.groups ?? 0,
+          brands: r.inserted.brands ?? 0,
+          models: r.inserted.models ?? 0,
+          modifications: r.inserted.modifications ?? 0,
+        });
+  }
+
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1.5 }}>
-          {T.settings.directory.devices}
-        </Typography>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ alignItems: "center", mb: 1.5, flexWrap: "wrap", rowGap: 1 }}
+        >
+          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+            {T.settings.directory.devices}
+          </Typography>
+          <Box sx={{ flexGrow: 1 }} />
+          <CatalogIoButtons
+            fileBase="device-catalog"
+            sheetName={T.settings.directory.devices}
+            headers={[
+              T.settings.io.cols.group,
+              T.settings.io.cols.brand,
+              T.settings.io.cols.model,
+              T.settings.io.cols.modification,
+            ]}
+            onExport={() => exportDeviceCatalog(supabase)}
+            onImport={async (matrix) => {
+              const result = await importDeviceCatalog(supabase, matrix);
+              // Re-read whatever level is currently open, then refresh the
+              // server-rendered groups column.
+              if (groupId) await reloadBrands(groupId);
+              if (brandId) await reloadModels(brandId);
+              if (modelId) await reloadMods(modelId);
+              router.refresh();
+              return result;
+            }}
+            formatImported={(r) => devicesMessage(r)}
+          />
+        </Stack>
         <Stack
           direction={{ xs: "column", md: "row" }}
           spacing={1.5}
@@ -368,6 +455,16 @@ export default function DeviceCatalogManager({
             title={T.settings.directory.malfunctions}
             rows={malfunctions}
             selectedId={null}
+            headerAction={
+              <CatalogIoButtons
+                fileBase="malfunctions"
+                sheetName={T.settings.directory.malfunctions}
+                headers={[T.settings.io.cols.elements]}
+                onExport={() => exportElements(supabase, "malfunctions")}
+                onImport={(matrix) => importListAndRefresh("malfunctions", matrix)}
+                formatImported={elementsMessage}
+              />
+            }
             onSelect={() => {}}
             onAdd={async (name) => {
               await supabase.from("malfunctions").insert({ name });
@@ -386,6 +483,16 @@ export default function DeviceCatalogManager({
             title={T.settings.directory.equipment}
             rows={equipment}
             selectedId={null}
+            headerAction={
+              <CatalogIoButtons
+                fileBase="equipment"
+                sheetName={T.settings.directory.equipment}
+                headers={[T.settings.io.cols.elements]}
+                onExport={() => exportElements(supabase, "equipment_items")}
+                onImport={(matrix) => importListAndRefresh("equipment_items", matrix)}
+                formatImported={elementsMessage}
+              />
+            }
             onSelect={() => {}}
             onAdd={async (name) => {
               await supabase.from("equipment_items").insert({ name });

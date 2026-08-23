@@ -388,6 +388,29 @@ const ru: Dict = {
       newName: "Название",
       deleteConfirm: "Удалить «{name}»? Все вложенные записи будут удалены.",
     },
+    io: {
+      export: "Экспорт",
+      import: "Импорт",
+      cols: {
+        group: "Группа",
+        brand: "Бренд",
+        model: "Модель",
+        modification: "Модификация",
+        elements: "Элементы",
+      },
+      nothingToExport: "Нечего экспортировать",
+      importedDevices:
+        "Добавлено: группы — {groups}, бренды — {brands}, модели — {models}, модификации — {modifications}",
+      importedElements: "Добавлено {inserted} из {rows} строк",
+      nothingNew: "Всё из файла уже есть — ничего не добавлено",
+      skipped: "Пропущено строк с незаполненной родительской колонкой — {count}: {rows}",
+      errBadFile:
+        "Не удалось прочитать файл. Поддерживается только .xlsx — сохраните файл как .xlsx и повторите.",
+      errTooLarge: "Файл слишком большой (лимит {mb} МБ)",
+      errTooManyRows: "Слишком много строк (лимит {max})",
+      errEmpty: "В файле нет данных",
+      errFailed: "Ошибка импорта: {message}",
+    },
     services: {
       name: "Название",
       price: "Цена",
