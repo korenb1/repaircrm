@@ -1,0 +1,13 @@
+# Checks origin for new commits every 5 minutes.
+#   sudo systemctl enable --now repaircrm-update-check@prod.timer
+[Unit]
+Description=check origin for repaircrm (%i) updates
+
+[Timer]
+Unit=repaircrm-update-check@%i.service
+OnBootSec=2min
+OnUnitActiveSec=5min
+RandomizedDelaySec=30s
+
+[Install]
+WantedBy=timers.target

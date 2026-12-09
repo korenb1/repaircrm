@@ -1,0 +1,15 @@
+# Runs one in-app update or rollback. Started by repaircrm-update@%i.path, not
+# enabled directly. A separate unit from repaircrm@%i, so restarting the app
+# mid-update does not kill the job.
+[Unit]
+Description=repaircrm in-app update job (%i)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+ExecStart=/usr/local/bin/repaircrm-update %i run
+# DB snapshot + npm ci + next build, plus a restore if the deploy fails.
+TimeoutStartSec=60min

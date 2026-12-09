@@ -9,6 +9,8 @@
 set -euo pipefail
 
 REPO="https://github.com/korenb1/repaircrm.git"
+# Environments to lay out. install.sh passes ENVS=prod for a prod-only box.
+ENVS="${ENVS:-prod staging}"
 
 log() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 
@@ -63,11 +65,11 @@ chmod 440 /etc/sudoers.d/repaircrm
 
 log "layout"
 mkdir -p /srv/repaircrm/landing /var/backups/repaircrm
-for env in prod staging; do
+for env in $ENVS; do
   mkdir -p "/srv/repaircrm/$env"
 done
 chown -R deploy:deploy /srv/repaircrm
-for env in prod staging; do
+for env in $ENVS; do
   if [ ! -d "/srv/repaircrm/$env/app/.git" ]; then
     sudo -u deploy git clone "$REPO" "/srv/repaircrm/$env/app"
   fi
@@ -83,14 +85,26 @@ log "systemd units"
 cp /srv/repaircrm/prod/app/deploy/systemd/repaircrm@.service \
    /srv/repaircrm/prod/app/deploy/systemd/repaircrm-autodeploy@.service \
    /srv/repaircrm/prod/app/deploy/systemd/repaircrm-autodeploy@.timer \
+   /srv/repaircrm/prod/app/deploy/systemd/repaircrm-update@.path \
+   /srv/repaircrm/prod/app/deploy/systemd/repaircrm-update@.service \
+   /srv/repaircrm/prod/app/deploy/systemd/repaircrm-update-check@.service \
+   /srv/repaircrm/prod/app/deploy/systemd/repaircrm-update-check@.timer \
    /etc/systemd/system/
 systemctl daemon-reload
+
+log "in-app updater"
+# Outside the repo on purpose: a rollback resets the checkout to an older
+# commit, which must not change the script doing the rollback.
+install -m 755 /srv/repaircrm/prod/app/deploy/update.sh /usr/local/bin/repaircrm-update
 
 log "nightly backups"
 cp /srv/repaircrm/prod/app/deploy/backup.sh /usr/local/bin/repaircrm-backup
 chmod +x /usr/local/bin/repaircrm-backup
 echo '0 3 * * * root /usr/local/bin/repaircrm-backup >> /var/log/repaircrm-backup.log 2>&1' \
   > /etc/cron.d/repaircrm-backup
+
+# install.sh carries on with the remaining steps itself.
+[ "${FROM_INSTALLER:-}" = 1 ] && exit 0
 
 cat <<'EOF'
 

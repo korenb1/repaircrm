@@ -27,6 +27,7 @@ import MenuIcon from "@mui/icons-material/Menu";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useT } from "@/lib/i18n/context";
+import UpdateBanner from "@/components/UpdateBanner";
 
 const WIDTH = 88;
 
@@ -43,10 +44,12 @@ export default function AppShell({
   children,
   userName,
   avatarUrl,
+  showUpdates = false,
 }: {
   children: React.ReactNode;
   userName: string;
   avatarUrl?: string | null;
+  showUpdates?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -243,6 +246,7 @@ export default function AppShell({
           component="main"
           sx={{ flexGrow: 1, minWidth: 0, p: { xs: 1, sm: 2 } }}
         >
+          {showUpdates && <UpdateBanner />}
           {children}
         </Box>
       </Box>

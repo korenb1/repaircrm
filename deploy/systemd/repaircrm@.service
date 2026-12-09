@@ -25,6 +25,8 @@ PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
 ReadWritePaths=/srv/repaircrm/%i/app
+# In-app update requests (src/lib/updater.ts). "-": fine if it doesn't exist.
+ReadWritePaths=-/srv/repaircrm/%i/updater
 
 [Install]
 WantedBy=multi-user.target

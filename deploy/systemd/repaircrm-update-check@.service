@@ -1,0 +1,12 @@
+# Fetches origin and records whether a newer commit is waiting, for the banner.
+[Unit]
+Description=repaircrm update check (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+ExecStart=/usr/local/bin/repaircrm-update %i check
+TimeoutStartSec=5min

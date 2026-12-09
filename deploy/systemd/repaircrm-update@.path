@@ -1,0 +1,12 @@
+# Starts the updater when the app writes an update/rollback request.
+#   sudo systemctl enable --now repaircrm-update@prod.path
+# %i resolves to prod / staging.
+[Unit]
+Description=repaircrm in-app update requests (%i)
+
+[Path]
+PathExists=/srv/repaircrm/%i/updater/request
+Unit=repaircrm-update@%i.service
+
+[Install]
+WantedBy=multi-user.target
