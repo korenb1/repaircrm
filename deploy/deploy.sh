@@ -20,6 +20,17 @@ SVC="repaircrm@$ENV"
 
 log() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 
+# The bundled Postgres serves no TLS. The supabase CLI only skips TLS for a DSN
+# it recognises as local; for anything else it connects with TLS ("server
+# refused TLS connection" from a plain Postgres). Say disable explicitly.
+db_url_no_tls() {
+  case "$1" in
+    *sslmode=*) printf '%s' "$1" ;;
+    *\?*)       printf '%s&sslmode=disable' "$1" ;;
+    *)          printf '%s?sslmode=disable' "$1" ;;
+  esac
+}
+
 cd "$APP"
 
 log "$ENV: fetching $BRANCH"
@@ -46,8 +57,22 @@ for i in $(seq 1 30); do
   sleep 2
 done
 
+# storage-api migrates the storage.* schema it owns when it boots. On a first
+# install, `compose up --wait` can return before that finishes, and the init
+# migration inserts into storage.buckets (public) — which only exists after it.
+log "$ENV: waiting for storage schema"
+for i in $(seq 1 30); do
+  if psql "$DATABASE_URL" -Atqc "select 1 from information_schema.columns
+        where table_schema = 'storage' and table_name = 'buckets'
+          and column_name = 'public'" 2>/dev/null | grep -q 1; then break; fi
+  [ "$i" = 30 ] && { echo "storage schema never migrated (is storage-api up?)" >&2; exit 1; }
+  sleep 2
+done
+
 log "$ENV: applying migrations"
-npx supabase db push --db-url "$DATABASE_URL" --include-all --yes
+# --remote=<url>: CLI v3's form of the old --db-url (removed in v4).
+# PGSSLMODE covers the libpq-based paths inside the CLI as well.
+PGSSLMODE=disable npx supabase db push --remote="$(db_url_no_tls "$DATABASE_URL")" --include-all --yes
 
 log "$ENV: restarting PostgREST (schema cache reload)"
 cd "$ROOT/supabase"
