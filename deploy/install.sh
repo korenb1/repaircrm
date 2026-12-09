@@ -3,7 +3,10 @@
 # deploy/README.md "First install" in one go.
 #
 #   sudo bash deploy/install.sh                 # prod only
-#   sudo bash deploy/install-with-staging.sh    # prod + staging
+#   sudo bash deploy/install.sh --with-staging  # prod + staging
+#
+# `WITH_STAGING=1 sudo -E bash deploy/install.sh` does the same as
+# --with-staging.
 #
 # Asks for the domain, the admin email/password and the TinyMCE API key, then
 # generates every secret (Postgres password, JWT secret, anon/service-role keys,
@@ -19,7 +22,29 @@
 # first booted would lock the app out of its own database.
 set -euo pipefail
 
+usage() {
+  cat <<'EOF'
+usage: install.sh [--with-staging]
+
+  (no option)        prod only
+  --with-staging     prod + staging (own secrets, own admin, auto-deploy
+                     from develop)
+  -h, --help         this text
+
+Preset DOMAIN, ADMIN_EMAIL, ADMIN_PASSWORD, NEXT_PUBLIC_TINYMCE_API_KEY and
+ASSUME_YES=1 to run unattended.
+EOF
+}
+
 WITH_STAGING="${WITH_STAGING:-0}"
+for arg in "$@"; do
+  case "$arg" in
+    --with-staging|with-staging|staging) WITH_STAGING=1 ;;
+    --prod|--prod-only|prod)             WITH_STAGING=0 ;;
+    -h|--help)                           usage; exit 0 ;;
+    *) printf 'unknown argument: %s\n\n' "$arg" >&2; usage >&2; exit 2 ;;
+  esac
+done
 if [ "$WITH_STAGING" = 1 ]; then ENVS="prod staging"; else ENVS="prod"; fi
 
 SRV=/srv/repaircrm
