@@ -176,6 +176,17 @@ export default function IssueTicketDialog({
       setError(stErr.message);
       return;
     }
+    // Send the SMS template mapped to the new status (if any). Never block the
+    // close flow on a provider failure — it is logged in the timeline instead.
+    try {
+      await fetch("/api/plugins/turbosms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "notify", ticketId, status: targetStatus }),
+      });
+    } catch {
+      /* ignore */
+    }
     onIssued();
     router.refresh();
   }

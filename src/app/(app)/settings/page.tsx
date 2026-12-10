@@ -17,6 +17,9 @@ import type {
   AdminUser,
   Profile,
   FinanceCategory,
+  TurboSmsPlugin,
+  SmsTemplate,
+  StatusSmsTemplate,
 } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +34,9 @@ export default async function SettingsPage() {
   const isAdmin = me?.role === "admin";
 
   let users: AdminUser[] = [];
+  let plugin: TurboSmsPlugin | null = null;
+  let smsTemplates: SmsTemplate[] = [];
+  let statusTemplates: StatusSmsTemplate[] = [];
   if (isAdmin) {
     const admin = createAdminClient();
     const [authData, { data: profiles }] = await Promise.all([
@@ -57,6 +63,25 @@ export default async function SettingsPage() {
       };
     });
     users.sort((a, b) => a.created_at.localeCompare(b.created_at));
+
+    const [{ data: pluginRow }, { data: smsRows }, { data: statusRows }] =
+      await Promise.all([
+        admin
+          .from("plugins")
+          .select("*")
+          .eq("key", "turbosms")
+          .maybeSingle(),
+        admin.from("sms_templates").select("*").order("name"),
+        admin.from("status_sms_templates").select("*"),
+      ]);
+    plugin = pluginRow
+      ? ({
+          ...pluginRow,
+          config: pluginRow.config ?? {},
+        } as TurboSmsPlugin)
+      : null;
+    smsTemplates = (smsRows ?? []) as SmsTemplate[];
+    statusTemplates = (statusRows ?? []) as StatusSmsTemplate[];
   }
 
   const { data: groups } = await supabase
@@ -138,6 +163,9 @@ export default async function SettingsPage() {
       templates={(templates ?? []) as DocumentTemplate[]}
       company={(company ?? companyFallback) as CompanySettings}
       financeCategories={(financeCategories ?? []) as FinanceCategory[]}
+      plugin={plugin}
+      smsTemplates={smsTemplates}
+      statusTemplates={statusTemplates}
       isAdmin={isAdmin}
       users={users}
     />

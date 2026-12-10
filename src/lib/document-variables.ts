@@ -101,6 +101,9 @@ export interface TemplateContext {
   // Display currency + locale for money/date formatting (defaults: USD / en).
   currency?: string;
   locale?: Locale;
+  // Optional status-key → human label map (SMS uses it so `{{order.status}}`
+  // reads "Ready" instead of the raw `ready` key). Documents omit it.
+  statusLabels?: Record<string, string>;
   // Org identity from company_settings; logoUrl is the resolved public URL.
   company?: {
     name?: string;
@@ -112,6 +115,8 @@ export interface TemplateContext {
   };
 }
 
+type ValueMode = "html" | "text";
+
 // Escapes free-text so it is safe inside the printed HTML, then turns newlines
 // into <br> so multi-line fields keep their layout.
 function text(value: string | null | undefined): string {
@@ -122,8 +127,16 @@ function text(value: string | null | undefined): string {
     .replace(/\n/g, "<br>");
 }
 
+// SMS is plain text: no entity escaping, newlines preserved as-is.
+function plain(value: string | null | undefined): string {
+  return value ?? "";
+}
+
 // Builds the token → string map used to fill a template for one ticket.
-export function buildTemplateValues(ctx: TemplateContext): Record<string, string> {
+function buildValues(
+  ctx: TemplateContext,
+  mode: ValueMode,
+): Record<string, string> {
   const { ticket: t, items, paid, company } = ctx;
   const price = items.reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
   const now = new Date();
@@ -132,38 +145,43 @@ export function buildTemplateValues(ctx: TemplateContext): Record<string, string
     locale: INTL_LOCALE[ctx.locale ?? DEFAULT_LOCALE],
   };
   const money = (v: number | null | undefined) => formatMoney(v, moneyOpts);
+  const render = mode === "html" ? text : plain;
+  const statusLabel = ctx.statusLabels?.[t.status] ?? t.status;
 
   return {
-    "company.name": text(company?.name),
-    "company.address": text(company?.address),
-    "company.phone": text(company?.phone),
-    "company.email": text(company?.email),
-    "company.info": text(company?.info),
-    "company.logo": company?.logoUrl
-      ? `<img src="${company.logoUrl}" alt="" style="max-height:80px;max-width:240px" />`
-      : "",
+    "company.name": render(company?.name),
+    "company.address": render(company?.address),
+    "company.phone": render(company?.phone),
+    "company.email": render(company?.email),
+    "company.info": render(company?.info),
+    "company.logo":
+      mode === "html"
+        ? company?.logoUrl
+          ? `<img src="${company.logoUrl}" alt="" style="max-height:80px;max-width:240px" />`
+          : ""
+        : (company?.logoUrl ?? ""),
 
-    "client.first_name": text(t.client?.first_name),
-    "client.last_name": text(t.client?.last_name),
-    "client.phone": text(t.client?.phone),
-    "client.email": text(t.client?.email),
-    "client.address": text(t.client?.address),
+    "client.first_name": render(t.client?.first_name),
+    "client.last_name": render(t.client?.last_name),
+    "client.phone": render(t.client?.phone),
+    "client.email": render(t.client?.email),
+    "client.address": render(t.client?.address),
 
-    "order.number": text(t.number),
-    "order.status": text(t.status),
+    "order.number": render(t.number),
+    "order.status": render(statusLabel),
     "order.created_at": formatDate(t.created_at),
     "order.due_date": t.due_date ? formatDate(t.due_date) : "",
-    "order.malfunction": text(t.malfunction),
-    "order.complectation": text(t.complectation),
-    "order.device_state": text(t.device_state),
-    "order.conclusion": text(t.conclusion),
-    "order.manager_notes": text(t.manager_notes),
+    "order.malfunction": render(t.malfunction),
+    "order.complectation": render(t.complectation),
+    "order.device_state": render(t.device_state),
+    "order.conclusion": render(t.conclusion),
+    "order.manager_notes": render(t.manager_notes),
 
-    "device.group": text(t.group?.name),
-    "device.brand": text(t.brand?.name),
-    "device.model": text(t.model?.name),
-    "device.modification": text(t.modification?.name),
-    "device.sn_imei": text(t.sn_imei),
+    "device.group": render(t.group?.name),
+    "device.brand": render(t.brand?.name),
+    "device.model": render(t.model?.name),
+    "device.modification": render(t.modification?.name),
+    "device.sn_imei": render(t.sn_imei),
 
     "finance.est_price": money(t.est_price),
     "finance.price": money(price),
@@ -171,12 +189,23 @@ export function buildTemplateValues(ctx: TemplateContext): Record<string, string
     "finance.paid": money(paid),
     "finance.due": money(price - paid),
 
-    "staff.manager": text(t.manager?.full_name),
-    "staff.technician": text(t.technician?.full_name),
+    "staff.manager": render(t.manager?.full_name),
+    "staff.technician": render(t.technician?.full_name),
 
     "date.today": formatDate(now.toISOString()),
     "date.now": formatDateTime(now.toISOString()),
   };
+}
+
+export function buildTemplateValues(ctx: TemplateContext): Record<string, string> {
+  return buildValues(ctx, "html");
+}
+
+// Plain-text values for SMS; same tokens, no HTML escaping.
+export function buildSmsTemplateValues(
+  ctx: TemplateContext,
+): Record<string, string> {
+  return buildValues(ctx, "text");
 }
 
 // Replaces every `{{token}}` (optional inner whitespace) in the template HTML
@@ -184,6 +213,15 @@ export function buildTemplateValues(ctx: TemplateContext): Record<string, string
 // `{{...}}` leaks into the printed document.
 export function renderTemplate(content: string, ctx: TemplateContext): string {
   const values = buildTemplateValues(ctx);
+  return content.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_m, token) =>
+    Object.prototype.hasOwnProperty.call(values, token) ? values[token] : "",
+  );
+}
+
+// Plain-text variant used for SMS bodies. Same substitution rules, but values
+// keep their raw characters and newlines instead of being HTML-escaped.
+export function renderSmsTemplate(content: string, ctx: TemplateContext): string {
+  const values = buildSmsTemplateValues(ctx);
   return content.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_m, token) =>
     Object.prototype.hasOwnProperty.call(values, token) ? values[token] : "",
   );

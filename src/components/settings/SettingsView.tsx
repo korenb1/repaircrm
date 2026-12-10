@@ -8,6 +8,7 @@ import FinanceCategoriesManager from "@/components/settings/FinanceCategoriesMan
 import DocumentTemplatesManager from "@/components/settings/DocumentTemplatesManager";
 import CompanySettingsManager from "@/components/settings/CompanySettingsManager";
 import UsersManager from "@/components/settings/UsersManager";
+import PluginsManager from "@/components/settings/PluginsManager";
 import { useT } from "@/lib/i18n/context";
 import type {
   Group,
@@ -21,6 +22,9 @@ import type {
   CompanySettings,
   AdminUser,
   FinanceCategory,
+  TurboSmsPlugin,
+  SmsTemplate,
+  StatusSmsTemplate,
 } from "@/lib/types";
 
 export default function SettingsView({
@@ -34,6 +38,9 @@ export default function SettingsView({
   templates,
   company,
   financeCategories,
+  plugin = null,
+  smsTemplates = [],
+  statusTemplates = [],
   isAdmin = false,
   users = [],
 }: {
@@ -47,6 +54,9 @@ export default function SettingsView({
   templates: DocumentTemplate[];
   company: CompanySettings;
   financeCategories: FinanceCategory[];
+  plugin?: TurboSmsPlugin | null;
+  smsTemplates?: SmsTemplate[];
+  statusTemplates?: StatusSmsTemplate[];
   isAdmin?: boolean;
   users?: AdminUser[];
 }) {
@@ -72,6 +82,7 @@ export default function SettingsView({
           <Tab label={T.settings.tabs.finances} />
           <Tab label={T.settings.tabs.documents} />
           {isAdmin && <Tab label={T.settings.tabs.users} />}
+          {isAdmin && <Tab label={T.settings.tabs.plugins} />}
         </Tabs>
         <Box sx={{ p: 2 }}>
           {tab === 0 && <CompanySettingsManager company={company} />}
@@ -96,6 +107,14 @@ export default function SettingsView({
           )}
           {tab === 6 && <DocumentTemplatesManager templates={templates} />}
           {isAdmin && tab === 7 && <UsersManager users={users} />}
+          {isAdmin && tab === 8 && (
+            <PluginsManager
+              plugin={plugin}
+              templates={smsTemplates}
+              mappings={statusTemplates}
+              statuses={statuses}
+            />
+          )}
         </Box>
       </Paper>
     </Box>

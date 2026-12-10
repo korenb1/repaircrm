@@ -3,6 +3,7 @@ import { Box, Paper, Typography, alpha } from "@mui/material";
 import PersonIcon from "@mui/icons-material/Person";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import PaidIcon from "@mui/icons-material/Paid";
+import SmsIcon from "@mui/icons-material/SmsOutlined";
 import { useT, useMoney } from "@/lib/i18n/context";
 
 function Card({
@@ -64,15 +65,17 @@ export default function SummaryCards({
   mine,
   overdue,
   receivable,
+  smsBalance = null,
 }: {
   mine: number;
   overdue: number;
   receivable: number;
+  smsBalance?: number | null;
 }) {
   const T = useT();
   const money = useMoney();
   return (
-    <Box sx={{ display: "flex", gap: 1.5, mb: 2, justifyContent: "flex-end" }}>
+    <Box sx={{ display: "flex", gap: 1.5, mb: 2, justifyContent: "flex-start" }}>
       <Card
         icon={<PersonIcon />}
         value={String(mine)}
@@ -91,6 +94,14 @@ export default function SummaryCards({
         label={T.workflows.cards.receivable}
         accent="#37474f"
       />
+      {smsBalance != null && (
+        <Card
+          icon={<SmsIcon />}
+          value={money(smsBalance)}
+          label="TurboSMS"
+          accent="#00897b"
+        />
+      )}
     </Box>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Box, Link as MuiLink, Stack, Typography } from "@mui/material";
+import { useRouter } from "next/navigation";
+import { Box, IconButton, Link as MuiLink, Stack, Tooltip, Typography } from "@mui/material";
 import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutlineOutlined";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import PlaylistAddIcon from "@mui/icons-material/PlaylistAdd";
@@ -10,6 +11,8 @@ import PaymentsIcon from "@mui/icons-material/Payments";
 import CommentIcon from "@mui/icons-material/CommentOutlined";
 import AttachFileIcon from "@mui/icons-material/AttachFileOutlined";
 import ImageIcon from "@mui/icons-material/ImageOutlined";
+import SmsIcon from "@mui/icons-material/SmsOutlined";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { createClient } from "@/lib/supabase/client";
 import { useT, useMoney } from "@/lib/i18n/context";
 import { fmt as interpolate } from "@/lib/i18n";
@@ -35,6 +38,7 @@ const ICONS: Record<TicketEventKind, { Icon: typeof AddCircleOutlineIcon; color:
   payment_added: { Icon: PaymentsIcon, color: "#2e7d32" },
   comment: { Icon: CommentIcon, color: "#455a64" },
   attachment: { Icon: AttachFileIcon, color: "#1565c0" },
+  sms: { Icon: SmsIcon, color: "#00897b" },
 };
 
 interface AttachmentMeta {
@@ -52,6 +56,10 @@ interface EventMeta {
   qty?: number;
   amount?: number;
   kind?: string;
+  phone?: string;
+  status?: string;
+  error?: string;
+  template?: string;
 }
 
 function isImage(meta: AttachmentMeta) {
@@ -109,6 +117,19 @@ function useEventText() {
             })
           : e.summary;
       }
+      case "sms": {
+        const phone = m.phone ?? "";
+        switch (m.status) {
+          case "delivered":
+            return interpolate(E.smsDelivered, { phone });
+          case "undelivered":
+            return interpolate(E.smsUndelivered, { phone });
+          case "failed":
+            return interpolate(E.smsFailed, { phone });
+          default:
+            return interpolate(E.smsSent, { phone });
+        }
+      }
       default:
         return e.summary;
     }
@@ -128,7 +149,25 @@ export default function TicketTimeline({
   const T = useT();
   const eventText = useEventText();
   const supabase = createClient();
+  const router = useRouter();
   const [lightbox, setLightbox] = useState<number | null>(null);
+  const [smsBusy, setSmsBusy] = useState(false);
+
+  // Poll TurboSMS for this ticket's in-flight messages, then re-render the
+  // feed so the sms event lines pick up delivered / undelivered states.
+  async function refreshSms() {
+    setSmsBusy(true);
+    try {
+      await fetch("/api/plugins/turbosms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "status", ticketId }),
+      });
+      router.refresh();
+    } finally {
+      setSmsBusy(false);
+    }
+  }
 
   function formatSize(bytes: number) {
     if (!bytes) return "";
@@ -244,9 +283,25 @@ export default function TicketTimeline({
                         ) : null}
                       </Typography>
                     ) : (
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                        {eventText(e)}
-                      </Typography>
+                      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          {eventText(e)}
+                        </Typography>
+                        {e.kind === "sms" && (
+                          <Tooltip title={T.ticket.timeline.events.smsRefresh}>
+                            <span>
+                              <IconButton
+                                size="small"
+                                disabled={smsBusy}
+                                onClick={refreshSms}
+                                sx={{ ml: 0.25 }}
+                              >
+                                <RefreshIcon sx={{ fontSize: 16 }} />
+                              </IconButton>
+                            </span>
+                          </Tooltip>
+                        )}
+                      </Stack>
                     )}
                     <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mt: isImg ? 0.5 : 0 }}>
                       {fmtWhen(e.created_at)}

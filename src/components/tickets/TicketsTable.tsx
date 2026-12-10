@@ -87,10 +87,12 @@ export default function TicketsTable({
   rows,
   currentUserId,
   savedFilters = [],
+  smsBalance = null,
 }: {
   rows: TicketRow[];
   currentUserId: string | null;
   savedFilters?: TicketFilter[];
+  smsBalance?: number | null;
 }) {
   const T = useT();
   const money = useMoney();
@@ -414,6 +416,7 @@ export default function TicketsTable({
         mine={summary.mine}
         overdue={summary.overdue}
         receivable={summary.receivable}
+        smsBalance={smsBalance}
       />
       <Stack
         direction="row"
