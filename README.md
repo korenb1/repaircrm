@@ -60,4 +60,4 @@ bash <(curl -fsSL https://raw.githubusercontent.com/korenb1/repaircrm/refs/heads
 
 In the installer enter a domain name (e.g. yourdomain.com), valid email address and password to create the account, and TinyMCE API key. 
 
-Go to your domain and login with newly created credentials.
+Go to your CRM subdomain (e.g. app.yourdomain.com) and login with newly created credentials.
