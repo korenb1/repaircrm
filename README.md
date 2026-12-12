@@ -44,7 +44,7 @@ Optional records if you want to install developer version for beta tests too:
 | testapp | 14400 | A | IP of your server |
 | db-staging | 14400 | A | IP of your server |
 
-Register on tiny.cloud and get your API key for TinyMCE text redactor to work (needed to generate document templates). After registration go to the Integrate TinyMCE page and copy your API key, then go to Approwed domains page and add your domain.
+Register on [tiny.cloud](https://tiny.cloud) and get your API key for TinyMCE text redactor to work (needed to generate document templates). After registration go to the Integrate TinyMCE page and copy your API key, then go to Approwed domains page and add your domain.
 
 Login to your newly created VPS or local server and execute installer:
 
@@ -58,6 +58,6 @@ or if you want to install stable and developer version for beta tests:
 bash <(curl -fsSL https://raw.githubusercontent.com/korenb1/repaircrm/refs/heads/main/deploy/install.sh) with-staging
 ```
 
-In the installer enter a domain name (e.g. yourdomain.com), valid email address and password for the account creation, and TinyMCE API key. 
+In the installer enter a domain name (e.g. yourdomain.com), valid email address and password to create the account, and TinyMCE API key. 
 
 Go to your domain and login with newly created credentials.
