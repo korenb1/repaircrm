@@ -237,6 +237,10 @@ EOF
     printf 'UPDATER_DIR=%s\n' "$SRV/prod/updater" >>"$app_env"
     install -d -m 700 -o deploy -g deploy "$SRV/prod/updater" "$SRV/prod/updater/backups"
   fi
+  if [ "$env" = staging ]; then
+    # Installed plugins follow the plugins repo's develop branch (autodeploy.sh).
+    printf 'PLUGINS_TRACK=develop\n' >>"$app_env"
+  fi
   echo "wrote $sb_env"
   echo "wrote $app_env"
 

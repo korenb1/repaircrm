@@ -11,15 +11,16 @@ import PaymentsIcon from "@mui/icons-material/Payments";
 import CommentIcon from "@mui/icons-material/CommentOutlined";
 import AttachFileIcon from "@mui/icons-material/AttachFileOutlined";
 import ImageIcon from "@mui/icons-material/ImageOutlined";
-import SmsIcon from "@mui/icons-material/SmsOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { createClient } from "@/lib/supabase/client";
-import { useT, useMoney } from "@/lib/i18n/context";
+import { useT, useLocale, useMoney } from "@/lib/i18n/context";
 import { fmt as interpolate } from "@/lib/i18n";
 import { useStatuses } from "@/lib/status-context";
 import TimelineComposer from "@/components/tickets/tabs/TimelineComposer";
 import ImageLightbox, { type LightboxImage } from "@/components/ui/ImageLightbox";
-import type { TicketEventKind, TicketEventRow } from "@/lib/types";
+import { clientPlugins } from "@/lib/plugins/registry.client";
+import type { TimelineRenderer } from "@/lib/plugins/sdk";
+import type { TicketEventRow } from "@/lib/types";
 
 const BUCKET = "ticket-files";
 const IMAGE_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|svg)$/i;
@@ -29,7 +30,7 @@ const IMAGE_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|svg)$/i;
 const HEADER_H = 52;
 const FOOTER_H = 69;
 
-const ICONS: Record<TicketEventKind, { Icon: typeof AddCircleOutlineIcon; color: string }> = {
+const ICONS: Record<string, { Icon: typeof AddCircleOutlineIcon; color: string }> = {
   created: { Icon: AddCircleOutlineIcon, color: "#0288d1" },
   status_changed: { Icon: SwapHorizIcon, color: "#7b1fa2" },
   item_added: { Icon: PlaylistAddIcon, color: "#2e7d32" },
@@ -38,8 +39,31 @@ const ICONS: Record<TicketEventKind, { Icon: typeof AddCircleOutlineIcon; color:
   payment_added: { Icon: PaymentsIcon, color: "#2e7d32" },
   comment: { Icon: CommentIcon, color: "#455a64" },
   attachment: { Icon: AttachFileIcon, color: "#1565c0" },
-  sms: { Icon: SmsIcon, color: "#00897b" },
 };
+
+// Timeline renderers contributed by installed plugins, keyed by event kind.
+const PLUGIN_TIMELINE: Record<
+  string,
+  { renderer: TimelineRenderer; pluginKey: string }
+> = {};
+for (const plugin of clientPlugins) {
+  for (const [kind, renderer] of Object.entries(plugin.timeline ?? {})) {
+    PLUGIN_TIMELINE[kind] = { renderer, pluginKey: plugin.key };
+  }
+}
+
+// Plugin translations for the active locale, keyed by plugin key.
+function usePluginMessages(): Record<string, Record<string, unknown>> {
+  const locale = useLocale();
+  return useMemo(() => {
+    const out: Record<string, Record<string, unknown>> = {};
+    for (const plugin of clientPlugins) {
+      out[plugin.key] =
+        plugin.messages?.[locale] ?? plugin.messages?.en ?? {};
+    }
+    return out;
+  }, [locale]);
+}
 
 interface AttachmentMeta {
   path?: string;
@@ -56,10 +80,6 @@ interface EventMeta {
   qty?: number;
   amount?: number;
   kind?: string;
-  phone?: string;
-  status?: string;
-  error?: string;
-  template?: string;
 }
 
 function isImage(meta: AttachmentMeta) {
@@ -85,11 +105,21 @@ function useEventText() {
   const T = useT();
   const money = useMoney();
   const { byKey } = useStatuses();
+  const pluginMessages = usePluginMessages();
 
   return (e: TicketEventRow): string => {
     const E = T.ticket.timeline.events;
     const m = (e.meta ?? {}) as EventMeta;
     const status = (key: string) => byKey.get(key)?.label ?? key;
+
+    const pluginKind = PLUGIN_TIMELINE[e.kind];
+    if (pluginKind) {
+      return pluginKind.renderer.text({
+        meta: e.meta ?? {},
+        summary: e.summary,
+        messages: pluginMessages[pluginKind.pluginKey] ?? {},
+      });
+    }
 
     switch (e.kind) {
       case "created":
@@ -117,19 +147,6 @@ function useEventText() {
             })
           : e.summary;
       }
-      case "sms": {
-        const phone = m.phone ?? "";
-        switch (m.status) {
-          case "delivered":
-            return interpolate(E.smsDelivered, { phone });
-          case "undelivered":
-            return interpolate(E.smsUndelivered, { phone });
-          case "failed":
-            return interpolate(E.smsFailed, { phone });
-          default:
-            return interpolate(E.smsSent, { phone });
-        }
-      }
       default:
         return e.summary;
     }
@@ -151,21 +168,30 @@ export default function TicketTimeline({
   const supabase = createClient();
   const router = useRouter();
   const [lightbox, setLightbox] = useState<number | null>(null);
-  const [smsBusy, setSmsBusy] = useState(false);
+  const [pluginBusy, setPluginBusy] = useState<string | null>(null);
+  const pluginMessages = usePluginMessages();
 
-  // Poll TurboSMS for this ticket's in-flight messages, then re-render the
-  // feed so the sms event lines pick up delivered / undelivered states.
-  async function refreshSms() {
-    setSmsBusy(true);
+  // Ask the plugin that owns this event kind to refresh its data (for SMS:
+  // poll the provider for delivery status), then re-render the feed.
+  async function refreshPlugin(kind: string) {
+    const entry = PLUGIN_TIMELINE[kind];
+    if (!entry?.renderer.refreshAction) return;
+    setPluginBusy(kind);
     try {
-      await fetch("/api/plugins/turbosms", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "status", ticketId }),
-      });
+      await fetch(
+        "/api/plugins/" +
+          entry.pluginKey +
+          "/" +
+          entry.renderer.refreshAction,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ticketId }),
+        },
+      );
       router.refresh();
     } finally {
-      setSmsBusy(false);
+      setPluginBusy(null);
     }
   }
 
@@ -198,6 +224,13 @@ export default function TicketTimeline({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events]);
 
+  // Rows written by a plugin that is no longer installed have nothing to
+  // render them; hide them instead of showing a blank line.
+  const visible = useMemo(
+    () => events.filter((e) => e.kind in ICONS || e.kind in PLUGIN_TIMELINE),
+    [events],
+  );
+
   return (
     <Box sx={{ flex: 1, minWidth: 0, height: "100%", display: "flex", flexDirection: "column", minHeight: 0 }}>
       <Box
@@ -216,15 +249,23 @@ export default function TicketTimeline({
       </Box>
 
       <Box sx={{ flex: 1, overflowY: "auto", minHeight: 0, p: 2 }}>
-        {events.length === 0 ? (
+        {visible.length === 0 ? (
           <Typography variant="body2" sx={{ color: "text.secondary" }}>
             {T.ticket.timeline.noEvents}
           </Typography>
         ) : (
           <Stack spacing={0}>
-            {events.map((e, i) => {
-              const { Icon, color } = ICONS[e.kind] ?? ICONS.created;
-              const last = i === events.length - 1;
+            {visible.map((e, i) => {
+              const pluginKind = PLUGIN_TIMELINE[e.kind];
+              const { Icon, color } = pluginKind
+                ? { Icon: pluginKind.renderer.icon, color: pluginKind.renderer.color }
+                : (ICONS[e.kind] ?? ICONS.created);
+              const refreshLabel = pluginKind
+                ? ((pluginMessages[pluginKind.pluginKey] as {
+                    timeline?: { refresh?: string };
+                  })?.timeline?.refresh ?? "")
+                : "";
+              const last = i === visible.length - 1;
               const meta = e.meta as AttachmentMeta;
               const imgIdx = imageIndexByEvent.get(e.id);
               const isImg = e.kind === "attachment" && imgIdx !== undefined;
@@ -287,13 +328,13 @@ export default function TicketTimeline({
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>
                           {eventText(e)}
                         </Typography>
-                        {e.kind === "sms" && (
-                          <Tooltip title={T.ticket.timeline.events.smsRefresh}>
+                        {pluginKind?.renderer.refreshAction && (
+                          <Tooltip title={refreshLabel}>
                             <span>
                               <IconButton
                                 size="small"
-                                disabled={smsBusy}
-                                onClick={refreshSms}
+                                disabled={pluginBusy === e.kind}
+                                onClick={() => refreshPlugin(e.kind)}
                                 sx={{ ml: 0.25 }}
                               >
                                 <RefreshIcon sx={{ fontSize: 16 }} />

@@ -1,7 +1,7 @@
 // Shapes shared by the updater API route and the update banner. The files
 // behind them are written by deploy/update.sh; see src/lib/updater.ts.
 
-export type UpdateAction = "update" | "rollback";
+export type UpdateAction = "update" | "plugins" | "rollback";
 
 export type UpdateJobStatus =
   | "queued"
@@ -17,6 +17,24 @@ export interface UpdateCommit {
   subject: string;
   author: string;
   date: string;
+}
+
+/** A release offered by the prod updater: a core or plugin tag. */
+export interface UpdateRelease {
+  /** "core" or a plugin key. */
+  scope: string;
+  name: string;
+  tag: string;
+  version: string;
+  /** Annotated tag message. */
+  notes: string;
+  date: string | null;
+}
+
+export interface PluginReleaseInfo {
+  installed: string | null;
+  latest: { tag: string; version: string; notes: string; date: string | null } | null;
+  releases: { tag: string; version: string; notes: string; date: string | null }[];
 }
 
 export interface UpdateJob {
@@ -41,6 +59,10 @@ export interface UpdateState {
   available: boolean;
   count: number;
   commits: UpdateCommit[];
+  /** Pending releases (prod). Empty where the updater still tracks commits. */
+  releases: UpdateRelease[];
+  /** Plugin tags per key, for the Plugins page. */
+  plugins: Record<string, PluginReleaseInfo>;
   checkedAt: string | null;
   job: UpdateJob | null;
   /** an update/rollback was requested and the runner has not picked it up yet */

@@ -57,7 +57,14 @@ export async function readUpdateState(): Promise<UpdateState | null> {
 
   type Status = Pick<
     UpdateState,
-    "current" | "latest" | "available" | "count" | "commits" | "checkedAt"
+    | "current"
+    | "latest"
+    | "available"
+    | "count"
+    | "commits"
+    | "releases"
+    | "plugins"
+    | "checkedAt"
   >;
   const [status, job, rollback, request, log] = await Promise.all([
     readJson<Status>(path.join(dir, "status.json")),
@@ -70,7 +77,9 @@ export async function readUpdateState(): Promise<UpdateState | null> {
   ]);
 
   const pending =
-    request?.action === "update" || request?.action === "rollback"
+    request?.action === "update" ||
+    request?.action === "plugins" ||
+    request?.action === "rollback"
       ? request.action
       : null;
 
@@ -80,6 +89,8 @@ export async function readUpdateState(): Promise<UpdateState | null> {
     available: Boolean(status?.available),
     count: status?.count ?? 0,
     commits: status?.commits ?? [],
+    releases: status?.releases ?? [],
+    plugins: status?.plugins ?? {},
     checkedAt: status?.checkedAt ?? null,
     job,
     pending,

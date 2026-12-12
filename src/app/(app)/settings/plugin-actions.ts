@@ -4,19 +4,18 @@ import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/auth-server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { TURBOSMS_PLUGIN_KEY } from "@/lib/plugins/turbosms-service";
+import { serverPlugins } from "@/lib/plugins/registry.server";
 
-// Plugin config is admin-only and contains the provider API key, so writes go
-// through the service-role client behind an explicit admin check (the same
-// pattern as users-actions.ts). Message templates and status mappings contain
-// no secrets and are written directly from the client under normal RLS.
+// Plugin config may hold a provider secret, so the write goes through the
+// service-role client behind an explicit admin check. Core only verifies the
+// caller and revalidates; the plugin decides what the fields mean.
 
-export type SaveTurboSmsState = { error: string | null; ok: boolean };
+export type PluginSaveState = { error: string | null; ok: boolean };
 
-export async function saveTurboSmsConfig(
-  _prev: SaveTurboSmsState,
+export async function savePluginSettings(
+  _prev: PluginSaveState,
   formData: FormData,
-): Promise<SaveTurboSmsState> {
+): Promise<PluginSaveState> {
   const user = await getUser();
   if (!user) return { ok: false, error: "forbidden" };
 
@@ -28,23 +27,12 @@ export async function saveTurboSmsConfig(
     .single();
   if (caller?.role !== "admin") return { ok: false, error: "forbidden" };
 
-  const sender = String(formData.get("sender") ?? "").trim();
-  const apiKey = String(formData.get("apiKey") ?? "").trim();
-  const enabled = String(formData.get("enabled") ?? "") === "on";
-  const showBalance = String(formData.get("showBalance") ?? "") === "on";
+  const pluginKey = String(formData.get("pluginKey") ?? "");
+  const plugin = serverPlugins.find((p) => p.key === pluginKey);
+  if (!plugin?.saveSettings) return { ok: false, error: "not_found" };
 
-  if (!sender || !apiKey) return { ok: false, error: "required" };
-
-  const admin = createAdminClient();
-  const { error } = await admin.from("plugins").upsert(
-    {
-      key: TURBOSMS_PLUGIN_KEY,
-      enabled,
-      config: { sender, api_key: apiKey, show_balance: showBalance },
-    },
-    { onConflict: "key" },
-  );
-  if (error) return { ok: false, error: error.message };
+  const { error } = await plugin.saveSettings(createAdminClient(), formData);
+  if (error) return { ok: false, error };
 
   revalidatePath("/settings");
   revalidatePath("/workflows");

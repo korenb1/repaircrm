@@ -50,19 +50,46 @@ if [ -z "$remote" ]; then
   exit 1
 fi
 
+# Plugins: with PLUGINS_TRACK set (staging), installed plugins follow that
+# branch of the plugins repo. A push there, or an install / removal on the
+# Plugins page, changes the target and triggers a deploy like a core push.
+target="$remote"
+psha=""
+set -a
+# shellcheck disable=SC1091
+. "$APP/.env.production"
+set +a
+if [ -n "${PLUGINS_TRACK:-}" ]; then
+  # Fails before the desired-state migration exists: plugins are skipped.
+  if desired=$(psql "$DATABASE_URL" -Atqc \
+      "select coalesce(string_agg(key, ',' order by key), '') from plugins where desired" \
+      2>/dev/null); then
+    if [ -n "$desired" ]; then
+      prepo="${PLUGINS_REPO:-korenb1/repaircrm-plugins}"
+      psha=$(git ls-remote "https://github.com/$prepo.git" "refs/heads/$PLUGINS_TRACK" \
+        2>/dev/null | cut -f1) || true
+      if [ -z "$psha" ]; then
+        echo "cannot resolve $prepo@$PLUGINS_TRACK — network down?" >&2
+        exit 1
+      fi
+    fi
+    target="$remote plugins:$desired@$psha"
+  fi
+fi
+
 if [ "$FORCE" != "--force" ]; then
-  if [ "$remote" = "$(cat "$OK" 2>/dev/null || true)" ]; then
+  if [ "$target" = "$(cat "$OK" 2>/dev/null || true)" ]; then
     exit 0
   fi
   # A commit that already failed to build will fail again every 60s. Wait for
   # a new one instead; `rm .last-failed` to retry by hand.
-  if [ "$remote" = "$(cat "$BAD" 2>/dev/null || true)" ]; then
+  if [ "$target" = "$(cat "$BAD" 2>/dev/null || true)" ]; then
     log "$ENV: ${remote:0:8} already failed — waiting for a new commit on $BRANCH"
     exit 0
   fi
 fi
 
-log "$ENV: origin/$BRANCH moved to ${remote:0:8} — deploying"
+log "$ENV: change detected (core ${remote:0:8}${psha:+, plugins ${psha:0:8}}) — deploying"
 
 set +e
 "$APP/deploy/deploy.sh" "$ENV"
@@ -70,11 +97,11 @@ rc=$?
 set -e
 
 if [ "$rc" = 0 ]; then
-  printf '%s\n' "$remote" > "$OK"
+  printf '%s\n' "$target" > "$OK"
   rm -f "$BAD"
   log "$ENV: ${remote:0:8} deployed"
 else
-  printf '%s\n' "$remote" > "$BAD"
+  printf '%s\n' "$target" > "$BAD"
   echo "$ENV: deploy of ${remote:0:8} FAILED (exit $rc). Not retrying until a" \
        "new commit lands on $BRANCH — or you rm $BAD." >&2
   exit "$rc"

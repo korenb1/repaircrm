@@ -5,6 +5,7 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import PaidIcon from "@mui/icons-material/Paid";
 import SmsIcon from "@mui/icons-material/SmsOutlined";
 import { useT, useMoney } from "@/lib/i18n/context";
+import type { WorkflowCard } from "@/lib/plugins/sdk";
 
 function Card({
   icon,
@@ -61,21 +62,36 @@ function Card({
   );
 }
 
+const PLUGIN_ICONS: Record<string, React.ReactNode> = {
+  sms: <SmsIcon />,
+  money: <PaidIcon />,
+  count: <PersonIcon />,
+};
+
 export default function SummaryCards({
   mine,
   overdue,
   receivable,
-  smsBalance = null,
+  cards = [],
 }: {
   mine: number;
   overdue: number;
   receivable: number;
-  smsBalance?: number | null;
+  /** Extra cards supplied by installed plugins. */
+  cards?: WorkflowCard[];
 }) {
   const T = useT();
   const money = useMoney();
   return (
-    <Box sx={{ display: "flex", gap: 1.5, mb: 2, justifyContent: "flex-start" }}>
+    <Box
+      sx={{
+        display: "flex",
+        gap: 1.5,
+        mb: 2,
+        justifyContent: "flex-start",
+        flexWrap: "wrap",
+      }}
+    >
       <Card
         icon={<PersonIcon />}
         value={String(mine)}
@@ -94,14 +110,15 @@ export default function SummaryCards({
         label={T.workflows.cards.receivable}
         accent="#37474f"
       />
-      {smsBalance != null && (
+      {cards.map((card) => (
         <Card
-          icon={<SmsIcon />}
-          value={money(smsBalance)}
-          label="TurboSMS"
+          key={card.key}
+          icon={PLUGIN_ICONS[card.icon ?? ""] ?? <PaidIcon />}
+          value={money(card.value)}
+          label={card.label}
           accent="#00897b"
         />
-      )}
+      ))}
     </Box>
   );
 }

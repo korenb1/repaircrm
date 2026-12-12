@@ -10,6 +10,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import DataTable from "@/components/ui/DataTable";
 import StatusBadge from "@/components/ui/StatusBadge";
 import SummaryCards from "@/components/ui/SummaryCards";
+import type { WorkflowCard } from "@/lib/plugins/sdk";
 import UserAvatar from "@/components/ui/UserAvatar";
 import TechnicianAvatars, { type Tech } from "@/components/ui/TechnicianAvatars";
 import CreateTicketDialog from "@/components/tickets/CreateTicketDialog";
@@ -87,12 +88,12 @@ export default function TicketsTable({
   rows,
   currentUserId,
   savedFilters = [],
-  smsBalance = null,
+  pluginCards = [],
 }: {
   rows: TicketRow[];
   currentUserId: string | null;
   savedFilters?: TicketFilter[];
-  smsBalance?: number | null;
+  pluginCards?: WorkflowCard[];
 }) {
   const T = useT();
   const money = useMoney();
@@ -416,7 +417,7 @@ export default function TicketsTable({
         mine={summary.mine}
         overdue={summary.overdue}
         receivable={summary.receivable}
-        smsBalance={smsBalance}
+        cards={pluginCards}
       />
       <Stack
         direction="row"

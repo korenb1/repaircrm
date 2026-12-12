@@ -240,7 +240,11 @@ export default function UpdateBanner() {
           </Button>
         }
       >
-        {fmt(U.available, { count: state.count })}
+        {state.releases.length
+          ? fmt(U.availableReleases, {
+              list: state.releases.map((r) => `${r.name} ${r.version}`).join(", "),
+            })
+          : fmt(U.available, { count: state.count })}
       </Alert>
     );
   }
@@ -264,7 +268,38 @@ export default function UpdateBanner() {
               ? fmt(U.rollbackBody, { date: backupDate })
               : U.confirmBody}
           </DialogContentText>
-          {confirm === "update" && state.commits.length > 0 && (
+          {confirm === "update" && state.releases.length > 0 && (
+            <>
+              <Typography variant="subtitle2" sx={{ mt: 2 }}>
+                {U.changes}
+              </Typography>
+              <Box sx={{ maxHeight: 320, overflow: "auto" }}>
+                {state.releases.map((r) => (
+                  <Box key={r.tag} sx={{ mt: 1.5 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      {r.name} {r.version}
+                      {r.date && (
+                        <Typography
+                          component="span"
+                          variant="caption"
+                          sx={{ color: "text.secondary", ml: 1 }}
+                        >
+                          {formatDateTime(r.date)}
+                        </Typography>
+                      )}
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{ whiteSpace: "pre-wrap", color: "text.secondary" }}
+                    >
+                      {r.notes || U.noNotes}
+                    </Typography>
+                  </Box>
+                ))}
+              </Box>
+            </>
+          )}
+          {confirm === "update" && state.releases.length === 0 && state.commits.length > 0 && (
             <>
               <Typography variant="subtitle2" sx={{ mt: 2 }}>
                 {U.changes}

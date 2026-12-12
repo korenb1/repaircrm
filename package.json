@@ -3,12 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "tsx scripts/plugins-gen.ts",
     "dev": "next dev",
+    "prebuild": "tsx scripts/plugins-gen.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "create-admin": "tsx scripts/create-admin.ts",
-    "db:reset": "supabase db reset"
+    "db:reset": "supabase db reset && npm run plugins:sync",
+    "plugins:pin": "tsx scripts/plugins-pin.ts",
+    "plugins:fetch": "tsx scripts/plugins-fetch.ts",
+    "plugins:gen": "tsx scripts/plugins-gen.ts",
+    "plugins:sync": "tsx scripts/plugins-pin.ts && tsx scripts/plugins-fetch.ts && tsx scripts/plugins-gen.ts && tsx scripts/plugins-sync.ts",
+    "plugins:uninstall": "tsx scripts/plugins-uninstall.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",

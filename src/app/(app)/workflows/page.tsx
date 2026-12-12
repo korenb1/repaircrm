@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getTurboSmsBalance } from "@/lib/plugins/turbosms-service";
+import { getPluginWorkflowCards } from "@/lib/plugins/hooks";
 import { getUser } from "@/lib/auth-server";
 import TicketsTable from "@/components/tickets/TicketsTable";
 import type { TicketFilter, TicketRow, TicketTotals } from "@/lib/types";
@@ -44,22 +44,16 @@ export default async function WorkflowsPage() {
     .select("*")
     .order("created_at");
 
-  // TurboSMS balance card: only when the plugin is enabled and the admin opted
-  // to show it. Provider failures degrade to a hidden card, never a page error.
-  let smsBalance: number | null = null;
-  try {
-    const sms = await getTurboSmsBalance(createAdminClient());
-    if (sms.enabled && sms.showBalance) smsBalance = sms.balance;
-  } catch {
-    /* plugin/table unavailable — hide the card */
-  }
+  // Cards contributed by installed plugins (balance, counters). A failing
+  // plugin hides its card instead of breaking the page.
+  const pluginCards = await getPluginWorkflowCards(createAdminClient());
 
   return (
     <TicketsTable
       rows={rows}
       currentUserId={user?.id ?? null}
       savedFilters={(savedFilters ?? []) as TicketFilter[]}
-      smsBalance={smsBalance}
+      pluginCards={pluginCards}
     />
   );
 }

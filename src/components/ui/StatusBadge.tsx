@@ -54,13 +54,17 @@ export default function StatusBadge({
       setCurrent(prev);
       return;
     }
-    // Let the TurboSMS plugin send the template mapped to this status. Failures
-    // are recorded in the ticket timeline and must not block the status change.
+    // Let installed plugins react to this status (SMS templates, webhooks).
+    // Failures are recorded in the ticket timeline and must not block the change.
     try {
-      await fetch("/api/plugins/turbosms", {
+      await fetch("/api/plugins/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "notify", ticketId, status: next }),
+        body: JSON.stringify({
+          type: "ticket.statusChanged",
+          ticketId,
+          status: next,
+        }),
       });
     } catch {
       /* ignore — timeline will show nothing was sent */

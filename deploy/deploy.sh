@@ -33,9 +33,13 @@ db_url_no_tls() {
 
 cd "$APP"
 
-log "$ENV: fetching $BRANCH"
-git fetch --prune origin "$BRANCH"
-git reset --hard "origin/$BRANCH"
+# DEPLOY_REF: what to check out. Defaults to the branch head (staging
+# autodeploy); the prod updater passes a release tag, or the current commit for
+# a plugins-only job.
+REF="${DEPLOY_REF:-origin/$BRANCH}"
+log "$ENV: fetching $BRANCH, deploying $REF"
+git fetch --prune --tags --force origin "$BRANCH"
+git reset --hard "$REF"
 git rev-parse --short HEAD
 
 log "$ENV: loading env"
@@ -79,6 +83,12 @@ cd "$ROOT/supabase"
 docker compose restart rest
 sleep 3
 cd "$APP"
+
+log "$ENV: syncing plugins"
+# Pins (prod) or tracks PLUGINS_TRACK (staging) the plugins marked desired on
+# the Plugins page, fetches them, regenerates the registries and applies their
+# migrations. Plugins not desired are removed from src/plugins.
+npm run plugins:sync
 
 log "$ENV: building"
 npm run build

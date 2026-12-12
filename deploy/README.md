@@ -232,3 +232,38 @@ Caddy still terminates TLS locally with a valid cert, so nothing else changes.
   Caddyfile if it should not be publicly reachable at all.
 - Backups live on the same disk until you enable the remote copy at the bottom
   of `backup.sh`. Do that before treating them as backups.
+
+## Releases and plugins
+
+**Prod updates are release-based.** The update banner offers a new version only
+when a tag is pushed, never for plain commits on `main`:
+
+- core: annotated tag `v<semver>` on `main`
+  (`git tag -a v1.4.0 && git push origin v1.4.0`)
+- plugin: annotated tag `<key>-v<semver>` in
+  [repaircrm-plugins](https://github.com/korenb1/repaircrm-plugins)
+
+The tag message is the changelog shown in the banner. Write it when tagging
+(`git tag -a` opens an editor). Lightweight tags work but show the commit
+message instead.
+
+**Plugins** are installed and removed under Settings → Plugins. The request is
+stored in the `plugins` table and applied by the environment's deploy:
+
+| | prod | staging |
+|---|---|---|
+| source | `<key>-v*` tags, pinned to commit + file hash | `develop` branch of the plugins repo (`PLUGINS_TRACK=develop`) |
+| install / remove | updater job (`repaircrm-update prod plugins`): snapshot, deploy, restore on failure | autodeploy timer, within ~1 minute |
+| plugin updates | banner, after a new tag | every push to plugins `develop` redeploys installed plugins |
+
+Removing a plugin removes its code and keeps its tables and settings. To drop
+the data too, run `npm run plugins:uninstall -- <key> --yes` in the app
+checkout *before* removing it.
+
+### Upgrading an existing server to this release
+
+1. Re-run `deploy/bootstrap.sh` so `/usr/local/bin/repaircrm-update` gets the
+   new tag-based check and the `plugins` job.
+2. Staging: add `PLUGINS_TRACK=develop` to `/srv/repaircrm/staging/app/.env.production`.
+3. Tag the commit prod currently runs, e.g. `git tag -a v0.1.0 <sha>`, so the
+   banner has a baseline. Until a `v*` tag exists, prod offers no core update.

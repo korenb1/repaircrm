@@ -176,13 +176,17 @@ export default function IssueTicketDialog({
       setError(stErr.message);
       return;
     }
-    // Send the SMS template mapped to the new status (if any). Never block the
-    // close flow on a provider failure — it is logged in the timeline instead.
+    // Let installed plugins react to the new status (SMS templates, webhooks).
+    // Never block the close flow on a plugin failure — it is logged instead.
     try {
-      await fetch("/api/plugins/turbosms", {
+      await fetch("/api/plugins/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "notify", ticketId, status: targetStatus }),
+        body: JSON.stringify({
+          type: "ticket.statusChanged",
+          ticketId,
+          status: targetStatus,
+        }),
       });
     } catch {
       /* ignore */

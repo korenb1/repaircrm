@@ -202,7 +202,7 @@ export function buildTemplateValues(ctx: TemplateContext): Record<string, string
 }
 
 // Plain-text values for SMS; same tokens, no HTML escaping.
-export function buildSmsTemplateValues(
+export function buildPlainTemplateValues(
   ctx: TemplateContext,
 ): Record<string, string> {
   return buildValues(ctx, "text");
@@ -220,8 +220,10 @@ export function renderTemplate(content: string, ctx: TemplateContext): string {
 
 // Plain-text variant used for SMS bodies. Same substitution rules, but values
 // keep their raw characters and newlines instead of being HTML-escaped.
-export function renderSmsTemplate(content: string, ctx: TemplateContext): string {
-  const values = buildSmsTemplateValues(ctx);
+// Plain-text renderer for channels without markup (SMS, push, webhooks).
+// HTML documents keep using renderTemplate.
+export function renderPlainTemplate(content: string, ctx: TemplateContext): string {
+  const values = buildPlainTemplateValues(ctx);
   return content.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_m, token) =>
     Object.prototype.hasOwnProperty.call(values, token) ? values[token] : "",
   );

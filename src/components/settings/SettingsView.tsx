@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Box, Paper, Tab, Tabs, Typography } from "@mui/material";
+import { Box, Paper, Tab, Tabs } from "@mui/material";
 import DeviceCatalogManager from "@/components/settings/DeviceCatalogManager";
 import CatalogManager from "@/components/settings/CatalogManager";
 import StatusManager from "@/components/settings/StatusManager";
@@ -8,8 +8,9 @@ import FinanceCategoriesManager from "@/components/settings/FinanceCategoriesMan
 import DocumentTemplatesManager from "@/components/settings/DocumentTemplatesManager";
 import CompanySettingsManager from "@/components/settings/CompanySettingsManager";
 import UsersManager from "@/components/settings/UsersManager";
-import PluginsManager from "@/components/settings/PluginsManager";
+import PluginSettingsHost from "@/components/settings/PluginSettingsHost";
 import { useT } from "@/lib/i18n/context";
+import type { PluginPanelData } from "@/lib/plugins/hooks";
 import type {
   Group,
   ServiceCatalogItem,
@@ -22,9 +23,6 @@ import type {
   CompanySettings,
   AdminUser,
   FinanceCategory,
-  TurboSmsPlugin,
-  SmsTemplate,
-  StatusSmsTemplate,
 } from "@/lib/types";
 
 export default function SettingsView({
@@ -38,9 +36,7 @@ export default function SettingsView({
   templates,
   company,
   financeCategories,
-  plugin = null,
-  smsTemplates = [],
-  statusTemplates = [],
+  pluginPanels = [],
   isAdmin = false,
   users = [],
 }: {
@@ -54,9 +50,7 @@ export default function SettingsView({
   templates: DocumentTemplate[];
   company: CompanySettings;
   financeCategories: FinanceCategory[];
-  plugin?: TurboSmsPlugin | null;
-  smsTemplates?: SmsTemplate[];
-  statusTemplates?: StatusSmsTemplate[];
+  pluginPanels?: PluginPanelData[];
   isAdmin?: boolean;
   users?: AdminUser[];
 }) {
@@ -107,14 +101,7 @@ export default function SettingsView({
           )}
           {tab === 6 && <DocumentTemplatesManager templates={templates} />}
           {isAdmin && tab === 7 && <UsersManager users={users} />}
-          {isAdmin && tab === 8 && (
-            <PluginsManager
-              plugin={plugin}
-              templates={smsTemplates}
-              mappings={statusTemplates}
-              statuses={statuses}
-            />
-          )}
+          {isAdmin && tab === 8 && <PluginSettingsHost panels={pluginPanels} />}
         </Box>
       </Paper>
     </Box>

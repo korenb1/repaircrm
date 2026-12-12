@@ -5,12 +5,18 @@
 # repo, so rolling the checkout back to an older commit cannot change this
 # script. Run as the deploy user:
 #
-#   repaircrm-update prod check      compare HEAD with origin, write status.json
+#   repaircrm-update prod check      look for new releases, write status.json
 #                                    (repaircrm-update-check@prod.timer, every 5 min)
 #   repaircrm-update prod run        handle the request file the app wrote
 #                                    (started by repaircrm-update@prod.path)
 #   repaircrm-update prod update     same as the Update button
+#   repaircrm-update prod plugins    apply plugin installs/removals from the Plugins page
 #   repaircrm-update prod rollback   same as the Roll back button
+#
+# Prod offers releases, not commits: a core update is a `v<semver>` tag not yet
+# in HEAD, a plugin update is a `<key>-v<semver>` tag in the plugins repo
+# newer than the installed plugin. The annotated tag message is the changelog
+# shown in the app (scripts/updates-check.ts).
 #
 # Update: snapshot the Postgres volume (Postgres is stopped for a few seconds),
 # keep a copy of the running build, run deploy.sh. If deploy.sh fails, the
@@ -21,7 +27,8 @@
 # files are not snapshotted.
 #
 # State in /srv/repaircrm/<env>/updater/ (deploy only, mode 700):
-#   status.json          HEAD vs origin/<branch> and the pending commits
+#   status.json          pending releases (prod) or commits (staging)
+#   plugins.git          blobless mirror of the plugins repo, for tag messages
 #   request              written by the app, consumed by `run`
 #   job.json, job.log    the last job and its output (shown in the app)
 #   rollback.json        rollback point left by the last successful update
@@ -36,7 +43,7 @@ CMD="${2:-}"
 case "$ENV" in
   prod)    BRANCH=main ;;
   staging) BRANCH=develop ;;
-  *) echo "usage: $0 prod|staging check|run|update|rollback" >&2; exit 2 ;;
+  *) echo "usage: $0 prod|staging check|run|update|plugins|rollback" >&2; exit 2 ;;
 esac
 
 ROOT="/srv/repaircrm/$ENV"
@@ -87,11 +94,17 @@ load_env() {
   set +a
 }
 
-# Latest applied migration, or "unknown" when the DB can't be asked. Compared
-# before/after deploy.sh to tell whether a failed deploy touched the schema.
+# Fingerprint of everything a deploy can change in the database: latest core
+# migration, applied plugin migrations, and plugin pins. "unknown" when the DB
+# can't be asked. Compared before/after to tell whether a failed deploy
+# touched the database (and so needs the snapshot restored).
 mig_version() {
-  psql "$DATABASE_URL" -Atqc \
-    "select coalesce(max(version), 'none') from supabase_migrations.schema_migrations" \
+  psql "$DATABASE_URL" -Atqc "
+    select coalesce((select max(version) from supabase_migrations.schema_migrations), 'none')
+      || '/' || (select count(*) from app_plugin_migrations)
+      || '/' || coalesce((select md5(string_agg(
+                  key || ':' || desired || ':' || coalesce(pinned_commit, ''), ',' order by key))
+                from plugins), '')" \
     2>/dev/null || echo unknown
 }
 
@@ -182,11 +195,23 @@ step_restore() {
   wait_healthy
 }
 
+# step_update update|plugins
+#   update   core to the newest pending release tag (prod; branch head on
+#            staging) and every installed plugin to its newest tag
+#   plugins  core stays put; apply the Plugins page's installs/removals
 step_update() {
-  local from to snap mig_before mig_after db_snap=""
+  local mode=${1:-update} from to ref snap mig_before mig_after db_snap=""
   load_env
   cd "$APP"
   from=$(git rev-parse HEAD)
+  if [ "$mode" = plugins ]; then
+    ref=$from
+  elif [ "$ENV" = prod ]; then
+    ref=$(json_get "$U/status.json" coreTarget)
+    ref=${ref:-$from}   # plugin-only release: keep core where it is
+  else
+    ref="origin/$BRANCH"
+  fi
   json_set "$JOB" from="$from" step=backup
   [ -f "$APP/.next/standalone/server.js" ] || die "no current build to fall back to"
 
@@ -196,8 +221,10 @@ step_update() {
   save_build
   json_set "$JOB" step=deploy
 
-  log "deploying origin/$BRANCH"
-  if "$APP/deploy/deploy.sh" "$ENV"; then
+  log "deploying $ref ($mode)"
+  # Plugin pins are part of the guarded block: if pinning or the deploy fails,
+  # mig_version differs and the snapshot is restored, pins included.
+  if pin_plugin_updates "$mode" && DEPLOY_REF="$ref" "$APP/deploy/deploy.sh" "$ENV"; then
     to=$(git -C "$APP" rev-parse HEAD)
     printf '%s\n' "$to" >"$ROOT/.last-deployed"
     rm -f "$ROOT/.last-failed"
@@ -227,6 +254,17 @@ step_update() {
   exit 1
 }
 
+# Moves every installed plugin to its newest release tag before an update.
+# Skipped for plugins-only jobs, on staging (tracks a branch), and on a
+# checkout that predates plugin pinning.
+pin_plugin_updates() {
+  [ "$1" = update ] && [ "$ENV" = prod ] || return 0
+  node -e 'process.exit(require("./package.json").scripts?.["plugins:pin"] ? 0 : 1)' \
+    2>/dev/null || return 0
+  log "pinning plugin updates"
+  npm run --silent plugins:pin -- --latest
+}
+
 step_rollback() {
   local sha snap
   [ -f "$ROLLBACK" ] || die "no rollback point"
@@ -248,6 +286,24 @@ step_rollback() {
 }
 
 do_check() {
+  if [ "$ENV" = prod ] && [ -f "$APP/scripts/updates-check.ts" ]; then
+    do_check_releases
+  else
+    do_check_branch
+  fi
+}
+
+# Prod: releases (tags) of core and of installed plugins, with changelogs.
+do_check_releases() {
+  cd "$APP"
+  git fetch --quiet --prune --tags --force origin "$BRANCH"
+  load_env
+  "$APP/node_modules/.bin/tsx" scripts/updates-check.ts \
+    --mirror "$U/plugins.git" --out "$U/status.json"
+}
+
+# Staging / old checkouts: commits on the branch.
+do_check_branch() {
   cd "$APP"
   git fetch --quiet origin "$BRANCH"
   local cur latest count
@@ -321,7 +377,7 @@ cmd_run() {
   by=$(json_get "$req" requestedBy)
   id=$(json_get "$req" id)
   case "$action" in
-    update|rollback) ;;
+    update|plugins|rollback) ;;
     *) rm -f "$req"; echo "ignoring request with action '$action'" >&2; exit 1 ;;
   esac
   start_job "$action" "${by:-unknown}" "${id:-req-$(date +%s)}"
@@ -332,9 +388,10 @@ install -d -m 700 "$U" "$U/backups"
 case "$CMD" in
   check)     cmd_check ;;
   run)       cmd_run ;;
-  update|rollback) start_job "$CMD" "$(id -un)@cli" "cli-$(date +%s)" ;;
-  _update)   step_update ;;
+  update|plugins|rollback) start_job "$CMD" "$(id -un)@cli" "cli-$(date +%s)" ;;
+  _update)   step_update update ;;
+  _plugins)  step_update plugins ;;
   _rollback) step_rollback ;;
   _restore)  step_restore "${3:?sha}" "${4:-}" ;;
-  *) echo "usage: $0 $ENV check|run|update|rollback" >&2; exit 2 ;;
+  *) echo "usage: $0 $ENV check|run|update|plugins|rollback" >&2; exit 2 ;;
 esac
