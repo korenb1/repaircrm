@@ -50,8 +50,8 @@ Login to your newly created VPS or local server and execute installer:
 
 ```text
 bash <(curl -fsSL https://raw.githubusercontent.com/korenb1/repaircrm/refs/heads/main/deploy/install.sh)
-
 ```
+
 or if you want to install stable and developer version for beta tests:
 
 ```text
