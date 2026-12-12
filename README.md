@@ -9,8 +9,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/-TypeScript-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/-Node.js-#5FA04E?logo=nodedotjs&logoColor=white" alt="Nodejs" />
-  <img src="https://img.shields.io/badge/-Ract-61DAFB?logo=react&logoColor=white" alt="React" />
+  <img src="https://img.shields.io/badge/-React-61DAFB?logo=react&logoColor=white" alt="React" />
   <img src="https://img.shields.io/badge/-Next.js-000000?logo=nextdotjs&logoColor=white" alt="Nextjs" />
   <img src="https://img.shields.io/badge/-Supabase-3FCF8E?logo=supabase&logoColor=white" alt="Supabase" />
   <img src="https://img.shields.io/badge/-BetterAuth-FFFFFF?logo=betterauth&logoColor=white" alt="Betterauth" />
@@ -28,7 +27,6 @@ VPS or own server: Debian/Ubuntu latest linux (tested on 26.04 LTS), 2 vCPU core
 
 Go to your domain admin panel and add next DNS records:
 
-```text
 | Name | TTL | Type | Data |
 |-------|-------|-------|------------|
 | app | 14400 | A | IP of your server |
@@ -38,16 +36,13 @@ Go to your domain admin panel and add next DNS records:
 | www | 14400 | A | IP of your server |
 | ftp | 14400 | CNAME | your domain with dot (e.g. yourdomain.com.) |
 | obs | 14400 | CNAME | your domain with dot (e.g. yourdomain.com.) |
-```
 
 Optional records if you want to install developer version for beta tests too:
 
-```text
 | Name | TTL | Type | Data |
 |-------|-------|-------|------------|
 | testapp | 14400 | A | IP of your server |
 | db-staging | 14400 | A | IP of your server |
-```
 
 Register on tiny.cloud and get your API key for TinyMCE text redactor to work (needed to generate document templates). After registration go to the Integrate TinyMCE page and copy your API key, then go to Approwed domains page and add your domain.
 

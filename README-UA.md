@@ -9,8 +9,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/-TypeScript-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/-Node.js-#5FA04E?logo=nodedotjs&logoColor=white" alt="Nodejs" />
-  <img src="https://img.shields.io/badge/-Ract-61DAFB?logo=react&logoColor=white" alt="React" />
+  <img src="https://img.shields.io/badge/-React-61DAFB?logo=react&logoColor=white" alt="React" />
   <img src="https://img.shields.io/badge/-Next.js-000000?logo=nextdotjs&logoColor=white" alt="Nextjs" />
   <img src="https://img.shields.io/badge/-Supabase-3FCF8E?logo=supabase&logoColor=white" alt="Supabase" />
   <img src="https://img.shields.io/badge/-BetterAuth-FFFFFF?logo=betterauth&logoColor=white" alt="Betterauth" />
@@ -28,7 +27,6 @@ VPS або особистий сервер: Debian/Ubuntu linux останніх
 
 Зайдіть у вашу адмін панель домену і додайте наступні DNS записи:
 
-```text
 | Name | TTL | Type | Data |
 |-------|-------|-------|------------|
 | app | 14400 | A | IP вашого сервера |
@@ -38,16 +36,13 @@ VPS або особистий сервер: Debian/Ubuntu linux останніх
 | www | 14400 | A | IP вашого сервера |
 | ftp | 14400 | CNAME | ваш домен з точкою (наприклад yourdomain.com.) |
 | obs | 14400 | CNAME | ваш домен з точкою (наприклад yourdomain.com.) |
-```
 
 Опціональні записи якщо ви хочете встановити девелоперську версію для бета тестів також:
 
-```text
 | Name | TTL | Type | Data |
 |-------|-------|-------|------------|
 | testapp | 14400 | A | IP вашого сервера |
 | db-staging | 14400 | A | IP вашого сервера |
-```
 
 Зареєструйтесь на tiny.cloud і отримайте ваш API ключ для роботи текстового редактора TinyMCE (потрібен для генерації шаблонів документів). Після реєстрації зайдіть на сторінку Integrate TinyMCE і скопіюйте ваш API ключ, потім зайдіть на сторінку Approwed domains і додайте ваш домен.
 
