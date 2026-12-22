@@ -3,8 +3,7 @@
 // the enable switch, a gear that reveals the plugin's own settings panel, the
 // install / remove controls and the pending-state chip. A click records the
 // request; the environment's deploy path applies it (updater job on prod,
-// autodeploy on staging). Updates of installed plugins are offered by the
-// update banner, not here.
+// autodeploy on staging). Clicking the update chip installs the newest release.
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -151,7 +150,12 @@ export default function PluginCatalog({ panels = [] }: { panels?: PluginPanelDat
     }
     if (row.updateAvailable) {
       return (
-        <Chip size="small" color="warning" label={`${C.pluginCatalogUpdate}: ${row.latestVersion}`} />
+        <Chip
+          size="small"
+          color="warning"
+          label={`${C.pluginCatalogUpdate}: ${row.latestVersion}`}
+          onClick={() => setConfirm({ row, action: "install" })}
+        />
       );
     }
     if (row.installed) {

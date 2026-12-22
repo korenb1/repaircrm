@@ -254,7 +254,7 @@ stored in the `plugins` table and applied by the environment's deploy:
 |---|---|---|
 | source | `<key>-v*` tags, pinned to commit + file hash | `develop` branch of the plugins repo (`PLUGINS_TRACK=develop`) |
 | install / remove | updater job (`repaircrm-update prod plugins`): snapshot, deploy, restore on failure | autodeploy timer, within ~1 minute |
-| plugin updates | banner, after a new tag | every push to plugins `develop` redeploys installed plugins |
+| plugin updates | banner or Settings → Plugins, after a new tag | every push to plugins `develop` redeploys installed plugins |
 
 Removing a plugin removes its code and keeps its tables and settings. To drop
 the data too, run `npm run plugins:uninstall -- <key> --yes` in the app

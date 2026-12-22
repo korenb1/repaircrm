@@ -82,6 +82,11 @@ export function versionFromTag(tag: string, key: string | null): string | null {
   return parseVersion(version) ? version : null;
 }
 
+/** Version of a fetched plugin: its release tag wins over an unbumped plugin.json. */
+export function installedVersion(key: string, ref: unknown, manifestVersion: string): string {
+  return (typeof ref === "string" && versionFromTag(ref, key)) || manifestVersion;
+}
+
 // ---------------------------------------------------------------------- tags
 
 export interface ReleaseTag {

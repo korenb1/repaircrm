@@ -8,6 +8,7 @@
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { installedVersion } from "../src/lib/plugins/source";
 
 const root = join(process.cwd(), "src", "plugins");
 const keys = existsSync(root)
@@ -34,7 +35,7 @@ for (const key of keys) {
   const manifest = readJson(join(root, key, "plugin.json"));
   const marker = readJson(join(root, key, ".source.json"));
   installed[key] = {
-    version: String(manifest.version ?? "0.0.0"),
+    version: installedVersion(key, marker.ref, String(manifest.version ?? "0.0.0")),
     ref: typeof marker.ref === "string" ? marker.ref : null,
     commit: typeof marker.commit === "string" ? marker.commit : null,
   };

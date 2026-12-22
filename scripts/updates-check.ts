@@ -16,6 +16,7 @@ import { join } from "node:path";
 import {
   capture,
   compareVersions,
+  installedVersion,
   pluginsDir,
   pluginsRepo,
   type ReleaseTag,
@@ -23,6 +24,7 @@ import {
 import {
   listLocalReleases,
   readManifest,
+  readMarker,
   refreshMirror,
 } from "../src/lib/plugins/source-files";
 
@@ -59,7 +61,11 @@ async function installedPlugins(): Promise<Map<string, { version: string; name: 
     if (!e.isDirectory() || e.name.endsWith(".incoming")) continue;
     try {
       const m = await readManifest(join(dir, e.name));
-      out.set(m.key, { version: m.version, name: m.name ?? m.key });
+      const marker = await readMarker(join(dir, e.name));
+      out.set(m.key, {
+        version: installedVersion(m.key, marker?.ref, m.version),
+        name: m.name ?? m.key,
+      });
     } catch {
       /* not a plugin */
     }
