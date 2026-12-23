@@ -354,9 +354,10 @@ const ru: Dict = {
       fullName: "Полное имя",
       create: "Создать пользователя",
       created: "Пользователь создан",
+      roleChanged: "Роль изменена",
       listHeading: "Пользователи",
       cols: { name: "Имя", email: "Email", role: "Роль" },
-      roles: { admin: "Администратор", manager: "Менеджер", technician: "Техник" },
+      roles: { admin: "Администратор", manager: "Полный доступ", technician: "Техник" },
       errors: {
         invalidEmail: "Неверный email",
         tooShort: "Пароль должен содержать не менее 6 символов",

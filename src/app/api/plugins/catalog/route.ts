@@ -1,9 +1,10 @@
-// Admin read of the Plugins page catalog. Read-only: listing never installs.
+// Full-access read of the Plugins page catalog. Read-only: listing never installs.
 
 import { NextResponse } from "next/server";
 import { getUser } from "@/lib/auth-server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { hasFullAccess } from "@/lib/types";
 import { applyMode, readCatalog } from "@/lib/plugins/catalog";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -18,7 +19,7 @@ export async function GET() {
     .select("role")
     .eq("id", user.id)
     .single();
-  if (caller?.role !== "admin") {
+  if (!hasFullAccess(caller?.role)) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 

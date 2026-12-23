@@ -1,6 +1,14 @@
 // DB row types (manual — mirrors supabase/migrations/20260602000000_init.sql)
 
-export type Role = "admin" | "manager" | "technician";
+// Roles an admin can hand out; "admin" only comes from `npm run create-admin`.
+// "manager" is shown as "Full access" in the UI.
+export const ASSIGNABLE_ROLES = ["manager", "technician"] as const;
+export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
+export type Role = "admin" | AssignableRole;
+
+// Everything except user management. Mirrors has_full_access() in the DB.
+export const hasFullAccess = (role: Role | undefined) =>
+  role === "admin" || role === "manager";
 
 // Ticket status keys are now data-driven (ticket_statuses table), so this is
 // an open string rather than a fixed union.

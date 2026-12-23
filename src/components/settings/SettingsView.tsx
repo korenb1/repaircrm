@@ -11,6 +11,7 @@ import UsersManager from "@/components/settings/UsersManager";
 import PluginSettingsHost from "@/components/settings/PluginSettingsHost";
 import { useT } from "@/lib/i18n/context";
 import type { PluginPanelData } from "@/lib/plugins/hooks";
+import { hasFullAccess } from "@/lib/types";
 import type {
   Group,
   ServiceCatalogItem,
@@ -22,6 +23,7 @@ import type {
   DocumentTemplate,
   CompanySettings,
   AdminUser,
+  Role,
   FinanceCategory,
 } from "@/lib/types";
 
@@ -37,7 +39,7 @@ export default function SettingsView({
   company,
   financeCategories,
   pluginPanels = [],
-  isAdmin = false,
+  role,
   users = [],
 }: {
   groups: Group[];
@@ -51,11 +53,14 @@ export default function SettingsView({
   company: CompanySettings;
   financeCategories: FinanceCategory[];
   pluginPanels?: PluginPanelData[];
-  isAdmin?: boolean;
+  role: Role;
   users?: AdminUser[];
 }) {
   const T = useT();
-  const [tab, setTab] = useState(0);
+  const isAdmin = role === "admin";
+  // Technicians only get the catalog, services and products tabs.
+  const canManage = hasFullAccess(role);
+  const [tab, setTab] = useState(canManage ? "company" : "catalog");
 
   return (
     <Box>
@@ -68,40 +73,40 @@ export default function SettingsView({
           allowScrollButtonsMobile
           sx={{ px: 2, borderBottom: "1px solid #e0e0e0" }}
         >
-          <Tab label={T.settings.tabs.company} />
-          <Tab label={T.settings.tabs.catalog} />
-          <Tab label={T.settings.tabs.services} />
-          <Tab label={T.settings.tabs.products} />
-          <Tab label={T.settings.tabs.statuses} />
-          <Tab label={T.settings.tabs.finances} />
-          <Tab label={T.settings.tabs.documents} />
-          {isAdmin && <Tab label={T.settings.tabs.users} />}
-          {isAdmin && <Tab label={T.settings.tabs.plugins} />}
+          {canManage && <Tab value="company" label={T.settings.tabs.company} />}
+          <Tab value="catalog" label={T.settings.tabs.catalog} />
+          <Tab value="services" label={T.settings.tabs.services} />
+          <Tab value="products" label={T.settings.tabs.products} />
+          {canManage && <Tab value="statuses" label={T.settings.tabs.statuses} />}
+          {canManage && <Tab value="finances" label={T.settings.tabs.finances} />}
+          {canManage && <Tab value="documents" label={T.settings.tabs.documents} />}
+          {isAdmin && <Tab value="users" label={T.settings.tabs.users} />}
+          {canManage && <Tab value="plugins" label={T.settings.tabs.plugins} />}
         </Tabs>
         <Box sx={{ p: 2 }}>
-          {tab === 0 && <CompanySettingsManager company={company} />}
-          {tab === 1 && (
+          {canManage && tab === "company" && <CompanySettingsManager company={company} />}
+          {tab === "catalog" && (
             <DeviceCatalogManager
               groups={groups}
               malfunctions={malfunctions}
               equipment={equipment}
             />
           )}
-          {tab === 2 && (
+          {tab === "services" && (
             <CatalogManager kind="service" items={services} categories={serviceCategories} />
           )}
-          {tab === 3 && (
+          {tab === "products" && (
             <CatalogManager kind="product" items={services} categories={serviceCategories} />
           )}
-          {tab === 4 && (
+          {canManage && tab === "statuses" && (
             <StatusManager statuses={statuses} transitions={transitions} />
           )}
-          {tab === 5 && (
+          {canManage && tab === "finances" && (
             <FinanceCategoriesManager categories={financeCategories} />
           )}
-          {tab === 6 && <DocumentTemplatesManager templates={templates} />}
-          {isAdmin && tab === 7 && <UsersManager users={users} />}
-          {isAdmin && tab === 8 && <PluginSettingsHost panels={pluginPanels} />}
+          {canManage && tab === "documents" && <DocumentTemplatesManager templates={templates} />}
+          {isAdmin && tab === "users" && <UsersManager users={users} />}
+          {canManage && tab === "plugins" && <PluginSettingsHost panels={pluginPanels} />}
         </Box>
       </Paper>
     </Box>

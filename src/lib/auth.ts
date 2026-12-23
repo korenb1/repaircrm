@@ -12,7 +12,8 @@ export const auth = betterAuth({
   database: new Pool({ connectionString: process.env.DATABASE_URL }),
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL,
-  emailAndPassword: { enabled: true, minPasswordLength: 6 },
+  // Accounts are created by an admin only (settings UI / create-admin script).
+  emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 6 },
   advanced: {
     // UUID ids so profiles.id / RLS auth.uid() / actor FKs keep working.
     database: { generateId: () => crypto.randomUUID() },

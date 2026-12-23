@@ -356,9 +356,10 @@ const en = {
       fullName: "Full name",
       create: "Create user",
       created: "User created",
+      roleChanged: "Role updated",
       listHeading: "Users",
       cols: { name: "Name", email: "Email", role: "Role" },
-      roles: { admin: "Administrator", manager: "Manager", technician: "Technician" },
+      roles: { admin: "Administrator", manager: "Full access", technician: "Technician" },
       errors: {
         invalidEmail: "Invalid email",
         tooShort: "Password must be at least 6 characters",

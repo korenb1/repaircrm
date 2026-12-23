@@ -4,10 +4,11 @@ import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/auth-server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { hasFullAccess } from "@/lib/types";
 import { serverPlugins } from "@/lib/plugins/registry.server";
 
 // Plugin config may hold a provider secret, so the write goes through the
-// service-role client behind an explicit admin check. Core only verifies the
+// service-role client behind an explicit full-access check. Core only verifies the
 // caller and revalidates; the plugin decides what the fields mean.
 
 export type PluginSaveState = { error: string | null; ok: boolean };
@@ -25,7 +26,7 @@ export async function savePluginSettings(
     .select("role")
     .eq("id", user.id)
     .single();
-  if (caller?.role !== "admin") return { ok: false, error: "forbidden" };
+  if (!hasFullAccess(caller?.role)) return { ok: false, error: "forbidden" };
 
   const pluginKey = String(formData.get("pluginKey") ?? "");
   const plugin = serverPlugins.find((p) => p.key === pluginKey);

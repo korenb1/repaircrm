@@ -354,9 +354,10 @@ const uk: Dict = {
       fullName: "Повне ім'я",
       create: "Створити користувача",
       created: "Користувача створено",
+      roleChanged: "Роль змінено",
       listHeading: "Користувачі",
       cols: { name: "Ім'я", email: "Email", role: "Роль" },
-      roles: { admin: "Адміністратор", manager: "Менеджер", technician: "Технік" },
+      roles: { admin: "Адміністратор", manager: "Повний доступ", technician: "Технік" },
       errors: {
         invalidEmail: "Невірний email",
         tooShort: "Пароль має містити щонайменше 6 символів",

@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Alert,
   Box,
   Button,
   CircularProgress,
+  MenuItem,
   Paper,
   Snackbar,
   Stack,
@@ -20,9 +21,13 @@ import {
   Typography,
 } from "@mui/material";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
-import { createUser, type CreateUserState } from "@/app/(app)/settings/users-actions";
+import {
+  createUser,
+  updateUserRole,
+  type CreateUserState,
+} from "@/app/(app)/settings/users-actions";
 import { useT } from "@/lib/i18n/context";
-import type { AdminUser } from "@/lib/types";
+import { ASSIGNABLE_ROLES, type AdminUser, type AssignableRole } from "@/lib/types";
 
 const initialState: CreateUserState = { error: null, ok: false };
 
@@ -31,17 +36,29 @@ export default function UsersManager({ users }: { users: AdminUser[] }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState(createUser, initialState);
-  const [created, setCreated] = useState(false);
+  const [notice, setNotice] = useState<"created" | "roleChanged" | null>(null);
+  const [role, setRole] = useState<AssignableRole>("technician");
+  const [roleError, setRoleError] = useState<string | null>(null);
+  const [savingRole, startSavingRole] = useTransition();
+  const U = T.settings.users;
 
   useEffect(() => {
     if (state.ok) {
-      setCreated(true);
+      setNotice("created");
+      setRole("technician");
       formRef.current?.reset();
       router.refresh();
     }
   }, [state, router]);
 
-  const U = T.settings.users;
+  function changeRole(userId: string, next: AssignableRole) {
+    setRoleError(null);
+    startSavingRole(async () => {
+      const { error } = await updateUserRole(userId, next);
+      if (error) setRoleError(error);
+      else setNotice("roleChanged");
+    });
+  }
 
   return (
     <Box sx={{ maxWidth: 900 }}>
@@ -80,6 +97,21 @@ export default function UsersManager({ users }: { users: AdminUser[] }) {
             fullWidth
             autoComplete="new-password"
           />
+          <TextField
+            select
+            name="role"
+            label={U.cols.role}
+            value={role}
+            onChange={(e) => setRole(e.target.value as AssignableRole)}
+            required
+            fullWidth
+          >
+            {ASSIGNABLE_ROLES.map((r) => (
+              <MenuItem key={r} value={r}>
+                {U.roles[r]}
+              </MenuItem>
+            ))}
+          </TextField>
           <Box>
             <Button
               type="submit"
@@ -102,6 +134,11 @@ export default function UsersManager({ users }: { users: AdminUser[] }) {
       <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 700 }}>
         {U.listHeading}
       </Typography>
+      {roleError && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {roleError}
+        </Alert>
+      )}
       <TableContainer component={Paper} variant="outlined">
         <Table size="small">
           <TableHead>
@@ -116,7 +153,31 @@ export default function UsersManager({ users }: { users: AdminUser[] }) {
               <TableRow key={u.id}>
                 <TableCell>{u.full_name || "—"}</TableCell>
                 <TableCell>{u.email}</TableCell>
-                <TableCell>{U.roles[u.role]}</TableCell>
+                <TableCell>
+                  {u.role === "admin" ? (
+                    U.roles[u.role]
+                  ) : (
+                    <TextField
+                      select
+                      size="small"
+                      variant="standard"
+                      value={u.role}
+                      disabled={savingRole}
+                      onChange={(e) => changeRole(u.id, e.target.value as AssignableRole)}
+                      slotProps={{
+                        select: {
+                          inputProps: { "aria-label": `${U.cols.role}: ${u.email}` },
+                        },
+                      }}
+                    >
+                      {ASSIGNABLE_ROLES.map((r) => (
+                        <MenuItem key={r} value={r}>
+                          {U.roles[r]}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  )}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -124,10 +185,10 @@ export default function UsersManager({ users }: { users: AdminUser[] }) {
       </TableContainer>
 
       <Snackbar
-        open={created}
+        open={notice !== null}
         autoHideDuration={2500}
-        onClose={() => setCreated(false)}
-        message={U.created}
+        onClose={() => setNotice(null)}
+        message={notice && U[notice]}
       />
     </Box>
   );

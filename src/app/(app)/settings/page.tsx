@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { getUser } from "@/lib/auth-server";
 import SettingsView from "@/components/settings/SettingsView";
 import { loadPluginPanels, type PluginPanelData } from "@/lib/plugins/hooks";
+import { hasFullAccess } from "@/lib/types";
 import type {
   Group,
   ServiceCatalogItem,
@@ -17,6 +18,7 @@ import type {
   CompanySettings,
   AdminUser,
   Profile,
+  Role,
   FinanceCategory,
 } from "@/lib/types";
 
@@ -29,11 +31,13 @@ export default async function SettingsPage() {
   const { data: me } = user
     ? await supabase.from("profiles").select("role").eq("id", user.id).single()
     : { data: null };
-  const isAdmin = me?.role === "admin";
+  const role: Role = me?.role ?? "technician";
 
   let users: AdminUser[] = [];
-  let pluginPanels: PluginPanelData[] = [];
-  if (isAdmin) {
+  const pluginPanels: PluginPanelData[] = hasFullAccess(role)
+    ? await loadPluginPanels(createAdminClient())
+    : [];
+  if (role === "admin") {
     const admin = createAdminClient();
     const [authData, { data: profiles }] = await Promise.all([
       auth.api.listUsers({
@@ -59,8 +63,6 @@ export default async function SettingsPage() {
       };
     });
     users.sort((a, b) => a.created_at.localeCompare(b.created_at));
-
-    pluginPanels = await loadPluginPanels(admin);
   }
 
   const { data: groups } = await supabase
@@ -143,7 +145,7 @@ export default async function SettingsPage() {
       company={(company ?? companyFallback) as CompanySettings}
       financeCategories={(financeCategories ?? []) as FinanceCategory[]}
       pluginPanels={pluginPanels}
-      isAdmin={isAdmin}
+      role={role}
       users={users}
     />
   );

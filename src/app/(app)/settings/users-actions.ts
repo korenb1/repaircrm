@@ -8,10 +8,27 @@ import { getUser } from "@/lib/auth-server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getServerDict } from "@/lib/i18n/server";
+import { ASSIGNABLE_ROLES, type AssignableRole } from "@/lib/types";
 
 export type CreateUserState = { error: string | null; ok: boolean };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const isAssignable = (value: string): value is AssignableRole =>
+  (ASSIGNABLE_ROLES as readonly string[]).includes(value);
+
+// Gate: only an authenticated admin may manage users.
+async function callerIsAdmin() {
+  const user = await getUser();
+  if (!user) return false;
+  const supabase = await createClient();
+  const { data: caller } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single();
+  return caller?.role === "admin";
+}
 
 export async function createUser(
   _prev: CreateUserState,
@@ -20,28 +37,20 @@ export async function createUser(
   const T = await getServerDict();
   const E = T.settings.users.errors;
 
-  // Gate: only an authenticated admin may create users.
-  const user = await getUser();
-  if (!user) return { ok: false, error: E.forbidden };
-
-  const supabase = await createClient();
-  const { data: caller } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-  if (caller?.role !== "admin") return { ok: false, error: E.forbidden };
+  if (!(await callerIsAdmin())) return { ok: false, error: E.forbidden };
 
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const fullName = String(formData.get("fullName") ?? "").trim();
+  const role = String(formData.get("role") ?? "");
 
   if (!EMAIL_RE.test(email)) return { ok: false, error: E.invalidEmail };
   if (password.length < 6) return { ok: false, error: E.tooShort };
   if (!fullName) return { ok: false, error: E.nameRequired };
+  if (!isAssignable(role)) return { ok: false, error: E.generic };
 
   // The user.create databaseHook (src/lib/auth.ts) inserts the profiles row
-  // (full_name from name, role technician).
+  // (full_name from name, role technician); the chosen role is set below.
   let created;
   try {
     created = await auth.api.createUser({
@@ -59,13 +68,14 @@ export async function createUser(
     throw error;
   }
 
-  // The hook writes via the service-role client; verify the profile landed so
-  // a failure there doesn't leave an orphan auth user.
+  // No row back means the hook or this update failed; remove the auth user so
+  // it isn't left orphaned or with the wrong role.
   const admin = createAdminClient();
   const { data: profile } = await admin
     .from("profiles")
-    .select("id")
+    .update({ role })
     .eq("id", created.user.id)
+    .select("id")
     .maybeSingle();
   if (!profile) {
     await auth.api.removeUser({
@@ -77,4 +87,28 @@ export async function createUser(
 
   revalidatePath("/settings");
   return { ok: true, error: null };
+}
+
+export async function updateUserRole(
+  userId: string,
+  role: AssignableRole,
+): Promise<{ error: string | null }> {
+  const T = await getServerDict();
+  if (!(await callerIsAdmin())) {
+    return { error: T.settings.users.errors.forbidden };
+  }
+  if (!isAssignable(role)) return { error: T.common.saveError };
+
+  // Admins are left alone: the UI could not make them admin again.
+  const { data: updated } = await createAdminClient()
+    .from("profiles")
+    .update({ role })
+    .eq("id", userId)
+    .neq("role", "admin")
+    .select("id")
+    .maybeSingle();
+  if (!updated) return { error: T.common.saveError };
+
+  revalidatePath("/settings");
+  return { error: null };
 }

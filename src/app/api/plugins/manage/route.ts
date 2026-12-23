@@ -1,4 +1,4 @@
-// Install / remove plugins from the Plugins page. Admins only.
+// Install / remove plugins from the Plugins page. Needs full access.
 //
 //   POST { action: "install" | "remove" | "cancel", key }
 //
@@ -14,6 +14,7 @@ import { NextResponse } from "next/server";
 import { getUser } from "@/lib/auth-server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { hasFullAccess } from "@/lib/types";
 import { applyMode, readIndex } from "@/lib/plugins/catalog";
 import { installedPlugins } from "@/lib/plugins/registry.server";
 import { KEY_RE, listRemoteReleases, pluginsRepo, trackedBranch } from "@/lib/plugins/source";
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
     .select("role")
     .eq("id", user.id)
     .single();
-  if (caller?.role !== "admin") {
+  if (!hasFullAccess(caller?.role)) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
