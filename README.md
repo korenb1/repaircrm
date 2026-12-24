@@ -61,3 +61,14 @@ bash <(curl -fsSL https://raw.githubusercontent.com/korenb1/repaircrm/refs/heads
 In the installer enter a domain name (e.g. yourdomain.com), valid email address and password to create the account, and TinyMCE API key. 
 
 Go to your CRM subdomain (e.g. app.yourdomain.com) and login with newly created credentials.
+
+## Updade
+
+If the new version is available on main branch, update banner should appear on top of the page. Hit the update button and the new version will be deployed in a few minutes. 
+
+| Environment | Follows | Applied by |
+|---|---|---|
+| staging | `develop` branch of this repo | autodeploy, within ~1 minute; every push to `develop` redeploys installed app |
+| prod | release tags `<key>-v<version>` | the in-app updater (DB snapshot, automatic restore on failure) |
+
+Prod never installs an untagged commit. Updates appear in the update banner only after a new release tag is pushed, with that tag's changelog.
