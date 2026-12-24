@@ -250,20 +250,24 @@ function CategoryDialog({
   );
 }
 
-function ItemDialog({
+export function ItemDialog({
   kind,
   categories,
   items,
   initial,
   presetCategory,
+  defaultName = "",
   onClose,
+  onCreated,
 }: {
   kind: CatalogKind;
   categories: ServiceCategory[];
   items: ServiceCatalogItem[];
   initial: ServiceCatalogItem | null;
   presetCategory: number | null;
+  defaultName?: string;
   onClose: () => void;
+  onCreated?: (item: ServiceCatalogItem) => void;
 }) {
   const T = useT();
   const router = useRouter();
@@ -293,7 +297,7 @@ function ItemDialog({
   const [categoryId, setCategoryId] = useState<number | null>(
     initial?.category_id ?? presetCategory ?? defaultRoot?.id ?? null,
   );
-  const [name, setName] = useState(initial?.name ?? "");
+  const [name, setName] = useState(initial?.name ?? defaultName);
   const [price, setPrice] = useState<number | null>(initial?.price ?? 0);
   const [costPrice, setCostPrice] = useState<number | null>(initial?.cost_price ?? 0);
   const [sku, setSku] = useState(initial?.sku ?? "");
@@ -338,15 +342,16 @@ function ItemDialog({
           sku: null,
           barcode: null,
         };
-    const { error } = isEdit
+    const { data: created, error } = isEdit
       ? await supabase.from("service_catalog").update(payload).eq("id", initial!.id)
-      : await supabase.from("service_catalog").insert(payload);
+      : await supabase.from("service_catalog").insert(payload).select().single();
     setSaving(false);
     if (error) {
       // 23505 = unique_violation (lost the race against a concurrent insert).
       setDbError(error.code === "23505" ? L.duplicateName : L.saveError);
       return;
     }
+    if (created) onCreated?.(created);
     onClose();
     router.refresh();
   }

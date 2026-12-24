@@ -22,13 +22,14 @@ export async function getTicketDetail(id: number) {
 
   if (!ticket) return null;
 
-  const [{ data: items }, { data: invoices }, { data: payments }, { data: profiles }, { data: catalog }, { data: events }, { data: templates }, { data: company }] =
+  const [{ data: items }, { data: invoices }, { data: payments }, { data: profiles }, { data: catalog }, { data: categories }, { data: events }, { data: templates }, { data: company }] =
     await Promise.all([
       supabase.from("ticket_items").select("*").eq("ticket_id", id).order("id"),
       supabase.from("invoices").select("*").eq("ticket_id", id).order("id"),
       supabase.from("payments").select("*").eq("ticket_id", id).order("created_at"),
       supabase.from("profiles").select("*"),
       supabase.from("service_catalog").select("*").order("name"),
+      supabase.from("service_categories").select("*"),
       supabase
         .from("ticket_events")
         .select("*, actor:profiles(full_name)")
@@ -60,6 +61,7 @@ export async function getTicketDetail(id: number) {
     payments: payments ?? [],
     profiles: profiles ?? [],
     catalog: catalog ?? [],
+    categories: categories ?? [],
     events: events ?? [],
     templates: templates ?? [],
     company: companyCtx,
