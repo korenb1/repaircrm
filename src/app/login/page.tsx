@@ -9,7 +9,6 @@ import {
   Divider,
   Stack,
   TextField,
-  Typography,
   Alert,
 } from "@mui/material";
 import KeyIcon from "@mui/icons-material/Key";
@@ -72,15 +71,21 @@ export default function LoginPage() {
     >
       <Card sx={{ width: "100%", maxWidth: 360 }}>
         <CardContent>
-          <Typography
-            variant="h5"
+          <Box
+            component="img"
+            src="/repaircrm-logo.png"
+            alt={T.appName}
+            width={868}
+            height={260}
             sx={{
-              fontWeight: 700,
+              display: "block",
+              width: "100%",
+              maxWidth: 260,
+              height: "auto",
+              mx: "auto",
               mb: 2,
             }}
-          >
-            {T.appName}
-          </Typography>
+          />
           {/* action={formAction} works as a native POST before hydration */}
           <form action={formAction}>
             <Stack spacing={2}>

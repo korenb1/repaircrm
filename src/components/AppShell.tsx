@@ -80,10 +80,10 @@ export default function AppShell({
       <Toolbar sx={{ minHeight: 56, px: 0, justifyContent: "center" }}>
         <Avatar
           variant="rounded"
-          sx={{ bgcolor: "primary.main", width: 36, height: 36 }}
-        >
-          R
-        </Avatar>
+          src="/repaircrm-logo-rounded.png"
+          alt={T.appName}
+          sx={{ width: 36, height: 36 }}
+        />
       </Toolbar>
       <List sx={{ flexGrow: 1, pt: 1 }}>
         {NAV.map((item) => {

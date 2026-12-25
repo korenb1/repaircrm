@@ -1,4 +1,6 @@
-# RepairCRM - CRM для малых сервисных центров
+<p align="center">
+  <img src="public/repaircrm-logo.png" width="600" alt="logo" />
+</p>
 
 <p align="center">
   <strong>Язык:</strong>
