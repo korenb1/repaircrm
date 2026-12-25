@@ -133,6 +133,15 @@ export default function UpdateBanner() {
       {showLog ? U.hideLog : U.showLog}
     </Button>
   ) : null;
+  // MUI's Alert drops its own close icon once `action` is set.
+  const hideButton = job ? (
+    <Button color="inherit" size="small" onClick={() => dismiss(`job:${job.id}`)}>
+      {U.hide}
+    </Button>
+  ) : null;
+  // Releases are sorted oldest first, so the last core one is the target.
+  const coreRelease = state.releases.findLast((r) => r.scope === "core");
+  const pluginReleases = state.releases.filter((r) => r.scope !== "core");
   const log = (
     <Collapse in={showLog} unmountOnExit>
       <Box
@@ -176,13 +185,11 @@ export default function UpdateBanner() {
       </Alert>
     );
   } else if (job?.finishedAt && dismissed !== `job:${job.id}`) {
-    const close = () => dismiss(`job:${job.id}`);
     if (job.status === "success") {
       const canRollback = job.action === "update" && state.rollback !== null;
       banner = (
         <Alert
           severity="success"
-          onClose={close}
           action={
             <>
               {canRollback && (
@@ -195,6 +202,7 @@ export default function UpdateBanner() {
                 </Button>
               )}
               {logToggle}
+              {hideButton}
             </>
           }
         >
@@ -209,8 +217,12 @@ export default function UpdateBanner() {
       banner = (
         <Alert
           severity={job.status === "rolled_back" ? "warning" : "error"}
-          onClose={close}
-          action={logToggle}
+          action={
+            <>
+              {logToggle}
+              {hideButton}
+            </>
+          }
         >
           <AlertTitle>
             {job.status === "rolled_back" ? U.rolledBack : U.failed}
@@ -240,11 +252,12 @@ export default function UpdateBanner() {
           </Button>
         }
       >
-        {state.releases.length
-          ? fmt(U.availableReleases, {
-              list: state.releases.map((r) => `${r.name} ${r.version}`).join(", "),
-            })
-          : fmt(U.available, { count: state.count })}
+        {state.releases.length === 0 && fmt(U.available, { count: state.count })}
+        {coreRelease && fmt(U.availableCore, { version: coreRelease.version })}{" "}
+        {pluginReleases.length > 0 &&
+          fmt(U.availableReleases, {
+            list: pluginReleases.map((r) => `${r.name} ${r.version}`).join(", "),
+          })}
       </Alert>
     );
   }

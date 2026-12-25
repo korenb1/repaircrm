@@ -616,6 +616,7 @@ const ru: Dict = {
   },
   updates: {
     available: "Доступна новая версия (новых изменений: {count}).",
+    availableCore: "Доступна версия v{version}.",
     availableReleases: "Доступна новая версия: {list}.",
     noNotes: "Нет описания изменений.",
     update: "Обновить",
@@ -641,6 +642,7 @@ const ru: Dict = {
     rollbackDone: "Выполнен откат к предыдущей версии",
     showLog: "Журнал",
     hideLog: "Скрыть журнал",
+    hide: "Скрыть",
     errors: {
       busy: "Обновление уже выполняется.",
       noUpdate: "Нет новых изменений для установки.",

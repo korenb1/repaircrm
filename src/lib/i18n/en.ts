@@ -618,6 +618,7 @@ const en = {
   },
   updates: {
     available: "A new version is available ({count} new changes).",
+    availableCore: "A version v{version} is available.",
     availableReleases: "New version available: {list}.",
     noNotes: "No release notes.",
     update: "Update",
@@ -643,6 +644,7 @@ const en = {
     rollbackDone: "Rolled back to the previous version",
     showLog: "Log",
     hideLog: "Hide log",
+    hide: "Hide",
     errors: {
       busy: "An update is already running.",
       noUpdate: "There is nothing new to install.",

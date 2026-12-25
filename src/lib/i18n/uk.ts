@@ -616,6 +616,7 @@ const uk: Dict = {
   },
   updates: {
     available: "Доступна нова версія (нових змін: {count}).",
+    availableCore: "Доступна версія v{version}.",
     availableReleases: "Доступна нова версія: {list}.",
     noNotes: "Немає опису змін.",
     update: "Оновити",
@@ -641,6 +642,7 @@ const uk: Dict = {
     rollbackDone: "Виконано відкат до попередньої версії",
     showLog: "Журнал",
     hideLog: "Сховати журнал",
+    hide: "Сховати",
     errors: {
       busy: "Оновлення вже виконується.",
       noUpdate: "Немає нових змін для встановлення.",
