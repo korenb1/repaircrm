@@ -201,11 +201,8 @@ export default function DeviceCatalogManager({
   const [mods, setMods] = useState<Row[]>([]);
 
   useEffect(() => {
+    if (!groupId) return;
     let active = true;
-    if (!groupId) {
-      setBrands([]);
-      return;
-    }
     supabase
       .from("brands")
       .select("id,name")
@@ -214,15 +211,13 @@ export default function DeviceCatalogManager({
       .then(({ data }) => active && setBrands(data ?? []));
     return () => {
       active = false;
+      setBrands([]);
     };
   }, [groupId]);
 
   useEffect(() => {
+    if (!brandId) return;
     let active = true;
-    if (!brandId) {
-      setModels([]);
-      return;
-    }
     supabase
       .from("models")
       .select("id,name")
@@ -231,15 +226,13 @@ export default function DeviceCatalogManager({
       .then(({ data }) => active && setModels(data ?? []));
     return () => {
       active = false;
+      setModels([]);
     };
   }, [brandId]);
 
   useEffect(() => {
+    if (!modelId) return;
     let active = true;
-    if (!modelId) {
-      setMods([]);
-      return;
-    }
     supabase
       .from("modifications")
       .select("id,name")
@@ -248,6 +241,7 @@ export default function DeviceCatalogManager({
       .then(({ data }) => active && setMods(data ?? []));
     return () => {
       active = false;
+      setMods([]);
     };
   }, [modelId]);
 

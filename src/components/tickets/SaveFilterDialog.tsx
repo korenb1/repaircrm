@@ -15,7 +15,7 @@ import {
   Typography,
 } from "@mui/material";
 import { createClient } from "@/lib/supabase/client";
-import { FILTER_ICON_KEYS, filterIcon } from "@/lib/filterIcons";
+import { FILTER_ICONS, FILTER_ICON_KEYS, filterIcon } from "@/lib/filterIcons";
 import { useT } from "@/lib/i18n/context";
 import type { FilterCriteria, TicketFilter } from "@/lib/types";
 
@@ -39,7 +39,7 @@ export default function SaveFilterDialog({
   const [shared, setShared] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const PreviewIcon = filterIcon(icon);
+  const PreviewIcon = FILTER_ICONS[icon];
 
   async function save() {
     if (!name.trim()) return;

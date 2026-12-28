@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Menu, MenuItem } from "@mui/material";
 import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
@@ -27,7 +27,11 @@ export default function StatusBadge({
   // The virtualized table recycles row components, so a reused StatusBadge must
   // resync to the new row's status prop — otherwise it keeps showing the
   // previously-rendered ticket's status (e.g. "Нове" on every recycled row).
-  useEffect(() => setCurrent(status), [status]);
+  const [prevStatus, setPrevStatus] = useState(status);
+  if (status !== prevStatus) {
+    setPrevStatus(status);
+    setCurrent(status);
+  }
   const [saving, setSaving] = useState(false);
 
   const meta = useStatusMeta(current);

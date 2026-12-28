@@ -169,7 +169,7 @@ export default function TransactionsTable({
             <IconButton size="small" onClick={() => onEdit(c.row.original.tx)}>
               <EditIcon fontSize="small" />
             </IconButton>
-            <IconButton size="small" onClick={() => onDelete(c.row.original.tx)}>
+            <IconButton size="small" color="error" onClick={() => onDelete(c.row.original.tx)}>
               <DeleteIcon fontSize="small" />
             </IconButton>
           </Stack>

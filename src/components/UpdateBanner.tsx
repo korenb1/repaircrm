@@ -234,10 +234,10 @@ export default function UpdateBanner() {
     }
   }
 
-  // A finished-job banner takes priority; once it is dismissed, a waiting
-  // update shows.
-  if (!banner && state.available && dismissed !== `avail:${state.latest}`) {
-    banner = (
+  // Shown next to a finished-job banner, which must not hide a waiting update.
+  let available: React.ReactNode = null;
+  if (!busy && state.available && dismissed !== `avail:${state.latest}`) {
+    available = (
       <Alert
         severity="info"
         onClose={() => dismiss(`avail:${state.latest}`)}
@@ -264,6 +264,7 @@ export default function UpdateBanner() {
 
   return (
     <>
+      {available && <Box sx={{ mb: { xs: 1, sm: 2 } }}>{available}</Box>}
       {banner && <Box sx={{ mb: { xs: 1, sm: 2 } }}>{banner}</Box>}
 
       <Dialog

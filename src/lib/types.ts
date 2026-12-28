@@ -173,6 +173,8 @@ export interface ServiceCategory {
   created_at: string;
 }
 
+export type MarginType = "percent" | "fixed";
+
 export interface ServiceCatalogItem {
   id: number;
   kind: ItemKind;
@@ -181,6 +183,8 @@ export interface ServiceCatalogItem {
   price: number;
   category_id: number | null;
   cost_price: number;
+  margin: number | null; // null = price is entered by hand
+  margin_type: MarginType;
   barcode: string | null;
 }
 
@@ -331,6 +335,7 @@ export type TicketEventKind =
   | "created"
   | "status_changed"
   | "item_added"
+  | "item_changed"
   | "item_removed"
   | "invoice_added"
   | "payment_added"
@@ -338,7 +343,6 @@ export type TicketEventKind =
   | "attachment"
   // Plugin-owned kinds. Core does not interpret them; the plugin registers a
   // timeline renderer for each kind it writes.
-  // eslint-disable-next-line @typescript-eslint/ban-types
   | (string & {});
 
 // ------------------------------------------------------------

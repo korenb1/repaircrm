@@ -119,11 +119,8 @@ export default function CascadingDeviceSelect({
 
   // load child lists when the parent id changes (also covers external autofill)
   useEffect(() => {
+    if (!value.group_id) return;
     let active = true;
-    if (!value.group_id) {
-      setBrands([]);
-      return;
-    }
     supabase
       .from("brands")
       .select("*")
@@ -132,15 +129,13 @@ export default function CascadingDeviceSelect({
       .then(({ data }) => active && setBrands(data ?? []));
     return () => {
       active = false;
+      setBrands([]);
     };
   }, [value.group_id]);
 
   useEffect(() => {
+    if (!value.brand_id) return;
     let active = true;
-    if (!value.brand_id) {
-      setModels([]);
-      return;
-    }
     supabase
       .from("models")
       .select("*")
@@ -149,15 +144,13 @@ export default function CascadingDeviceSelect({
       .then(({ data }) => active && setModels(data ?? []));
     return () => {
       active = false;
+      setModels([]);
     };
   }, [value.brand_id]);
 
   useEffect(() => {
+    if (!value.model_id) return;
     let active = true;
-    if (!value.model_id) {
-      setMods([]);
-      return;
-    }
     supabase
       .from("modifications")
       .select("*")
@@ -166,6 +159,7 @@ export default function CascadingDeviceSelect({
       .then(({ data }) => active && setMods(data ?? []));
     return () => {
       active = false;
+      setMods([]);
     };
   }, [value.model_id]);
 

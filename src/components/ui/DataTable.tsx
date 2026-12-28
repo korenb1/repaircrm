@@ -161,9 +161,13 @@ export default function DataTable<T>({
         if (raw) {
           const saved = JSON.parse(raw) as { order?: string[]; sizing?: ColumnSizingState };
           if (saved.order?.length) {
-            // keep only ids that still exist, append any new columns
-            const valid = saved.order.filter((id) => initialOrder.includes(id));
-            const merged = [...valid, ...initialOrder.filter((id) => !valid.includes(id))];
+            // keep only ids that still exist, put new columns after their default neighbour
+            const merged = saved.order.filter((id) => initialOrder.includes(id));
+            initialOrder.forEach((id, i) => {
+              if (!merged.includes(id)) {
+                merged.splice(merged.indexOf(initialOrder[i - 1]) + 1, 0, id);
+              }
+            });
             setColumnOrder(merged);
           }
           if (saved.sizing) setColumnSizing(saved.sizing);

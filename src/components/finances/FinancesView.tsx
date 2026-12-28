@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Box, Button, Paper, Stack, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
@@ -51,9 +51,12 @@ export default function FinancesView({
   const T = useT();
 
   const [contacts, setContacts] = useState<Contact[]>(initialContacts);
-  const [selectedId, setSelectedId] = useState<number | null>(
+  const [pickedId, setSelectedId] = useState<number | null>(
     accounts[0]?.id ?? null,
   );
+  // Falls back to the first account once one exists (pickedId is null when
+  // there were no accounts at mount).
+  const selectedId = pickedId ?? accounts[0]?.id ?? null;
   const [now] = useState(() => Date.now());
   const [filter, setFilter] = useState<TxFilter>({ period: "all", categoryId: null });
 
@@ -67,12 +70,6 @@ export default function FinancesView({
     initial: TransferInitial | null;
   } | null>(null);
   const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
-
-  // Auto-select the first account once one exists (e.g. just after creating the
-  // very first account, where selectedId initialised to null at mount).
-  useEffect(() => {
-    if (selectedId == null && accounts.length) setSelectedId(accounts[0].id);
-  }, [accounts, selectedId]);
 
   const accountName = useMemo(
     () => new Map(accounts.map((a) => [a.id, a.name])),

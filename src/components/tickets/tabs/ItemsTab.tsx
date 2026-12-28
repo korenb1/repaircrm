@@ -2,13 +2,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Alert,
   Autocomplete,
   Box,
   Button,
   Dialog,
   DialogActions,
   DialogContent,
-  DialogContentText,
   DialogTitle,
   Grid,
   IconButton,
@@ -19,6 +19,7 @@ import {
 } from "@mui/material";
 import NumberField from "@/components/NumberField";
 import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
 import AddIcon from "@mui/icons-material/Add";
 import type { ColumnDef } from "@tanstack/react-table";
 import DataTable from "@/components/ui/DataTable";
@@ -36,6 +37,96 @@ interface CreateOption {
 type Opt = ServiceCatalogItem | CreateOption;
 const isCreate = (o: Opt): o is CreateOption => "__create" in o;
 const filterCatalog = createFilterOptions<Opt>();
+
+function EditItemDialog({
+  item,
+  profiles,
+  onClose,
+}: {
+  item: TicketItem;
+  profiles: Profile[];
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const supabase = createClient();
+  const T = useT();
+
+  const [technician, setTechnician] = useState<Profile | null>(
+    profiles.find((p) => p.id === item.technician_id) ?? null,
+  );
+  const [name, setName] = useState(item.name);
+  const [price, setPrice] = useState<number | null>(item.price);
+  const [qty, setQty] = useState<number | null>(item.qty);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const valid = technician && name.trim() && price != null && qty != null;
+
+  async function save() {
+    if (!valid) return;
+    setSaving(true);
+    setFailed(false);
+    const { error } = await supabase
+      .from("ticket_items")
+      .update({ technician_id: technician.id, name: name.trim(), price, qty })
+      .eq("id", item.id);
+    setSaving(false);
+    if (error) {
+      setFailed(true);
+      return;
+    }
+    onClose();
+    router.refresh();
+  }
+
+  return (
+    <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
+      <DialogTitle>{T.ticket.items.editTitle}</DialogTitle>
+      <DialogContent dividers>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          {failed && <Alert severity="error">{T.common.saveError}</Alert>}
+          <Autocomplete
+            options={profiles}
+            getOptionLabel={(o) => o.full_name}
+            value={technician}
+            onChange={(_, o) => setTechnician(o)}
+            renderInput={(p) => (
+              <TextField {...p} label={T.ticket.items.technician} required error={!technician} />
+            )}
+          />
+          <TextField
+            label={T.ticket.items.name}
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            fullWidth
+          />
+          <NumberField
+            label={T.ticket.items.price}
+            required
+            value={price}
+            onValueChange={(v) => setPrice(v)}
+            fullWidth
+          />
+          <NumberField
+            label={T.ticket.items.qty}
+            required
+            value={qty}
+            onValueChange={(v) => setQty(v)}
+            min={1}
+            fullWidth
+          />
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>{T.common.cancel}</Button>
+        <Button variant="contained" onClick={save} disabled={saving || !valid}>
+          {T.common.save}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
 
 export default function ItemsTab({
   ticketId,
@@ -70,7 +161,7 @@ export default function ItemsTab({
   const [qty, setQty] = useState<number | null>(1);
   const [concl, setConcl] = useState(conclusion ?? "");
   const [busy, setBusy] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<TicketItem | null>(null);
+  const [editing, setEditing] = useState<TicketItem | null>(null);
 
   const subtotal = useMemo(
     () => items.reduce((s, i) => s + Number(i.price) * Number(i.qty), 0),
@@ -113,9 +204,9 @@ export default function ItemsTab({
     router.refresh();
   }
 
-  async function removeItem(id: number) {
-    await supabase.from("ticket_items").delete().eq("id", id);
-    setPendingDelete(null);
+  async function removeItem(i: TicketItem) {
+    if (!window.confirm(T.ticket.items.deleteConfirm.replace("{name}", i.name))) return;
+    await supabase.from("ticket_items").delete().eq("id", i.id);
     router.refresh();
   }
 
@@ -133,6 +224,8 @@ export default function ItemsTab({
     return () => registerSave?.(null);
   });
 
+  // Sizes add up to less than the ticket dialog's left pane (~770px), so the
+  // edit/delete buttons are visible without scrolling.
   const cols = useMemo<ColumnDef<TicketItem, any>[]>(
     () => [
       {
@@ -152,17 +245,20 @@ export default function ItemsTab({
       {
         accessorKey: "price",
         header: T.ticket.items.price,
+        size: 110,
         cell: (c) => money(c.row.original.price),
       },
-      { accessorKey: "qty", header: T.ticket.items.qty },
+      { accessorKey: "qty", header: T.ticket.items.qty, size: 90 },
       {
         id: "amount",
         header: T.ticket.items.amount,
+        size: 120,
         cell: (c) => money(Number(c.row.original.price) * Number(c.row.original.qty)),
       },
       {
         id: "technician",
         header: T.ticket.items.technician,
+        size: 115,
         cell: (c) => {
           const t = c.row.original.technician_id
             ? profileById.get(c.row.original.technician_id)
@@ -177,18 +273,27 @@ export default function ItemsTab({
       {
         id: "actions",
         header: "",
-        size: 64,
+        size: 100,
         enableResizing: false,
         cell: (c) => (
-          <IconButton
-            size="small"
-            color="error"
-            title={T.common.delete}
-            disabled={locked}
-            onClick={() => setPendingDelete(c.row.original)}
-          >
-            <DeleteIcon fontSize="small" />
-          </IconButton>
+          <Stack direction="row" spacing={0.5}>
+            <IconButton
+              size="small"
+              title={T.common.edit}
+              disabled={locked}
+              onClick={() => setEditing(c.row.original)}
+            >
+              <EditIcon fontSize="small" />
+            </IconButton>
+            <IconButton
+              size="small"
+              title={T.common.delete}
+              disabled={locked}
+              onClick={() => removeItem(c.row.original)}
+            >
+              <DeleteIcon fontSize="small" />
+            </IconButton>
+          </Stack>
         ),
       },
     ],
@@ -352,29 +457,9 @@ export default function ItemsTab({
         />
       )}
 
-      <Dialog open={!!pendingDelete} onClose={() => setPendingDelete(null)}>
-        <DialogTitle>{T.ticket.items.deleteTitle}</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            {T.ticket.items.deleteConfirm.replace(
-              "{name}",
-              pendingDelete?.name ?? "",
-            )}
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setPendingDelete(null)}>
-            {T.common.cancel}
-          </Button>
-          <Button
-            color="error"
-            variant="contained"
-            onClick={() => pendingDelete && removeItem(pendingDelete.id)}
-          >
-            {T.common.delete}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {editing && (
+        <EditItemDialog item={editing} profiles={profiles} onClose={() => setEditing(null)} />
+      )}
     </Box>
   );
 }

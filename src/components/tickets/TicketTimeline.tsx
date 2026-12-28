@@ -5,6 +5,7 @@ import { Box, IconButton, Link as MuiLink, Stack, Tooltip, Typography } from "@m
 import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutlineOutlined";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import PlaylistAddIcon from "@mui/icons-material/PlaylistAdd";
+import EditNoteIcon from "@mui/icons-material/EditNote";
 import PlaylistRemoveIcon from "@mui/icons-material/PlaylistRemove";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import PaymentsIcon from "@mui/icons-material/Payments";
@@ -34,6 +35,7 @@ const ICONS: Record<string, { Icon: typeof AddCircleOutlineIcon; color: string }
   created: { Icon: AddCircleOutlineIcon, color: "#0288d1" },
   status_changed: { Icon: SwapHorizIcon, color: "#7b1fa2" },
   item_added: { Icon: PlaylistAddIcon, color: "#2e7d32" },
+  item_changed: { Icon: EditNoteIcon, color: "#0288d1" },
   item_removed: { Icon: PlaylistRemoveIcon, color: "#c62828" },
   invoice_added: { Icon: ReceiptLongIcon, color: "#ed6c02" },
   payment_added: { Icon: PaymentsIcon, color: "#2e7d32" },
@@ -78,6 +80,7 @@ interface EventMeta {
   to?: string;
   name?: string;
   qty?: number;
+  price?: number;
   amount?: number;
   kind?: string;
 }
@@ -131,6 +134,14 @@ function useEventText() {
       case "item_added":
         return m.name
           ? interpolate(E.itemAdded, { name: m.name, qty: m.qty ?? 1 })
+          : e.summary;
+      case "item_changed":
+        return m.name
+          ? interpolate(E.itemChanged, {
+              name: m.name,
+              qty: m.qty ?? 1,
+              price: money(Number(m.price)),
+            })
           : e.summary;
       case "item_removed":
         return m.name ? interpolate(E.itemRemoved, { name: m.name }) : e.summary;

@@ -131,7 +131,7 @@ const en = {
   ticket: {
     tabs: { general: "General", items: "Services & products", invoices: "Invoices & payments", history: "History" },
     items: {
-      deleteTitle: "Delete item",
+      editTitle: "Edit item",
       deleteConfirm: "Delete «{name}»?",
       name: "Name",
       price: "Price",
@@ -206,6 +206,7 @@ const en = {
         created: "Ticket created",
         statusChanged: "Status: «{from}» → «{to}»",
         itemAdded: "Item added: {name} ×{qty}",
+        itemChanged: "Item changed: {name} ×{qty}, {price}",
         itemRemoved: "Item removed: {name}",
         invoiceAdded: "Invoice issued for {amount}",
         paymentAdded: "{kind}: {amount}",
@@ -301,7 +302,7 @@ const en = {
       newExpense: "New expense",
       editRevenue: "Edit revenue",
       editExpense: "Edit expense",
-      deleteConfirm: "Delete transaction?",
+      deleteConfirm: "Delete transaction? This cannot be undone.",
     },
     transferDialog: {
       title: "Transfer between accounts",
@@ -446,6 +447,8 @@ const en = {
       name: "Name",
       price: "Price",
       costPrice: "Cost price",
+      margin: "Margin",
+      marginType: "Margin type",
       category: "Category",
       parentCategory: "Parent category",
       rootCategory: "— (root)",
@@ -664,6 +667,7 @@ const en = {
     notAssigned: "Not assigned",
     noData: "No data",
     uploadError: "Upload failed",
+    fileTypeBlocked: "This file type is not allowed: {names}. Nothing was uploaded.",
     deleteError: "Delete failed",
     saveError: "Save failed",
     fillRequired: "This field is required",

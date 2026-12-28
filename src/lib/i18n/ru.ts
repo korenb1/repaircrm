@@ -131,7 +131,7 @@ const ru: Dict = {
   ticket: {
     tabs: { general: "Общая информация", items: "Услуги и товары", invoices: "Счета и оплаты", history: "История" },
     items: {
-      deleteTitle: "Удалить позицию",
+      editTitle: "Редактировать позицию",
       deleteConfirm: "Удалить «{name}»?",
       name: "Название",
       price: "Цена",
@@ -204,6 +204,7 @@ const ru: Dict = {
         created: "Заявка создана",
         statusChanged: "Статус: «{from}» → «{to}»",
         itemAdded: "Добавлена позиция: {name} ×{qty}",
+        itemChanged: "Изменена позиция: {name} ×{qty}, {price}",
         itemRemoved: "Удалена позиция: {name}",
         invoiceAdded: "Создан счёт на {amount}",
         paymentAdded: "{kind}: {amount}",
@@ -299,7 +300,7 @@ const ru: Dict = {
       newExpense: "Новый расход",
       editRevenue: "Редактировать доход",
       editExpense: "Редактировать расход",
-      deleteConfirm: "Удалить транзакцию?",
+      deleteConfirm: "Удалить транзакцию? Это необратимо.",
     },
     transferDialog: {
       title: "Перевод между счетами",
@@ -444,6 +445,8 @@ const ru: Dict = {
       name: "Название",
       price: "Цена",
       costPrice: "Себестоимость",
+      margin: "Наценка",
+      marginType: "Тип наценки",
       category: "Категория",
       parentCategory: "Родительская категория",
       rootCategory: "— (корень)",
@@ -662,6 +665,7 @@ const ru: Dict = {
     notAssigned: "Не назначено",
     noData: "Нет данных",
     uploadError: "Ошибка загрузки",
+    fileTypeBlocked: "Этот тип файлов запрещён: {names}. Ничего не загружено.",
     deleteError: "Ошибка удаления",
     saveError: "Ошибка сохранения",
     fillRequired: "Заполните это поле",

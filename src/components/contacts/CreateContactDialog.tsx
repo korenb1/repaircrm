@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Box,
@@ -82,9 +82,12 @@ export default function CreateContactDialog({
   const [attempted, setAttempted] = useState(false);
 
   // When the dialog is (re)opened with a prefilled number, seed the phone row.
-  useEffect(() => {
-    if (open && defaultPhone) setPhoneList(initialPhones(defaultPhone));
-  }, [open, defaultPhone]);
+  const seed = open ? defaultPhone : undefined;
+  const [prevSeed, setPrevSeed] = useState(seed);
+  if (seed !== prevSeed) {
+    setPrevSeed(seed);
+    if (seed) setPhoneList(initialPhones(seed));
+  }
 
   function reset() {
     setFirstName("");

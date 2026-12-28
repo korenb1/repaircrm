@@ -131,7 +131,7 @@ const uk: Dict = {
   ticket: {
     tabs: { general: "Загальна інформація", items: "Послуги та товари", invoices: "Рахунки та оплати", history: "Історія" },
     items: {
-      deleteTitle: "Видалити позицію",
+      editTitle: "Редагувати позицію",
       deleteConfirm: "Видалити «{name}»?",
       name: "Назва",
       price: "Ціна",
@@ -204,6 +204,7 @@ const uk: Dict = {
         created: "Заявку створено",
         statusChanged: "Статус: «{from}» → «{to}»",
         itemAdded: "Додано позицію: {name} ×{qty}",
+        itemChanged: "Змінено позицію: {name} ×{qty}, {price}",
         itemRemoved: "Видалено позицію: {name}",
         invoiceAdded: "Створено рахунок на {amount}",
         paymentAdded: "{kind}: {amount}",
@@ -299,7 +300,7 @@ const uk: Dict = {
       newExpense: "Нова витрата",
       editRevenue: "Редагувати дохід",
       editExpense: "Редагувати витрату",
-      deleteConfirm: "Видалити транзакцію?",
+      deleteConfirm: "Видалити транзакцію? Це незворотно.",
     },
     transferDialog: {
       title: "Переказ між рахунками",
@@ -444,6 +445,8 @@ const uk: Dict = {
       name: "Назва",
       price: "Ціна",
       costPrice: "Собівартість",
+      margin: "Націнка",
+      marginType: "Тип націнки",
       category: "Категорія",
       parentCategory: "Батьківська категорія",
       rootCategory: "— (корінь)",
@@ -662,6 +665,7 @@ const uk: Dict = {
     notAssigned: "Не призначено",
     noData: "Немає даних",
     uploadError: "Помилка завантаження",
+    fileTypeBlocked: "Цей тип файлів заборонено: {names}. Нічого не завантажено.",
     deleteError: "Помилка видалення",
     saveError: "Помилка збереження",
     fillRequired: "Заповніть це поле",

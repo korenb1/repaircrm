@@ -4,6 +4,7 @@ import "dayjs/locale/uk";
 import "dayjs/locale/ru";
 import "dayjs/locale/en";
 import { currencyDef, type CurrencyDef } from "@/lib/i18n/currencies";
+import type { MarginType } from "@/lib/types";
 
 dayjs.extend(relativeTime);
 
@@ -34,6 +35,19 @@ export function formatMoney(
     opts?.locale ?? "en-US",
     currencyDef(opts?.currency),
   )(value);
+}
+
+// Catalog price from its cost and margin, rounded to the currency's fraction digits.
+export function priceWithMargin(
+  cost: number,
+  margin: number,
+  type: MarginType,
+  fractionDigits: number,
+): number {
+  const price = type === "percent" ? (cost * (100 + margin)) / 100 : cost + margin;
+  const scale = 10 ** fractionDigits;
+  // toPrecision drops float noise so exact halves round up.
+  return Math.round(Number((price * scale).toPrecision(12))) / scale;
 }
 
 export function formatDateTime(value: string | null | undefined): string {

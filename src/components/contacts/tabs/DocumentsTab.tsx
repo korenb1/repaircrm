@@ -16,6 +16,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import { createClient } from "@/lib/supabase/client";
 import { authClient } from "@/lib/auth-client";
 import { useT } from "@/lib/i18n/context";
+import { blockedNames } from "@/lib/blocked-files";
 import ImageLightbox, { type LightboxImage } from "@/components/ui/ImageLightbox";
 import type { ContactDocument } from "@/lib/types";
 
@@ -33,6 +34,9 @@ function fmtDate(iso: string) {
   return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+function storagePath(contactId: number, fileName: string) {
+  return `${contactId}/${Date.now()}-${fileName.replace(/[^\w.\-]+/g, "_")}`;
+}
 
 export default function DocumentsTab({
   contactId,
@@ -80,9 +84,10 @@ export default function DocumentsTab({
     const { data: session } = await authClient.getSession();
     const uid = session?.user.id ?? null;
     try {
+      const blocked = blockedNames(files);
+      if (blocked) throw new Error(T.common.fileTypeBlocked.replace("{names}", blocked));
       for (const file of Array.from(files)) {
-        const safe = file.name.replace(/[^\w.\-]+/g, "_");
-        const path = `${contactId}/${Date.now()}-${safe}`;
+        const path = storagePath(contactId, file.name);
         const up = await supabase.storage.from(BUCKET).upload(path, file, {
           contentType: file.type || undefined,
         });

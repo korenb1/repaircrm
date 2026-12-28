@@ -14,6 +14,7 @@ import AttachFileIcon from "@mui/icons-material/AttachFile";
 import { createClient } from "@/lib/supabase/client";
 import { authClient } from "@/lib/auth-client";
 import { useT } from "@/lib/i18n/context";
+import { blockedNames } from "@/lib/blocked-files";
 
 const BUCKET = "ticket-files";
 
@@ -58,6 +59,8 @@ export default function TimelineComposer({ ticketId }: { ticketId: number }) {
     setError(null);
     const uid = await currentUserId();
     try {
+      const blocked = blockedNames(files);
+      if (blocked) throw new Error(T.common.fileTypeBlocked.replace("{names}", blocked));
       for (const file of Array.from(files)) {
         const safe = file.name.replace(/[^\w.\-]+/g, "_");
         const path = `${ticketId}/${Date.now()}-${safe}`;

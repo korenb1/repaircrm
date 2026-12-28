@@ -26,8 +26,10 @@ import type { ColumnDef } from "@tanstack/react-table";
 import NumberField from "@/components/NumberField";
 import DataTable from "@/components/ui/DataTable";
 import { createClient } from "@/lib/supabase/client";
-import { useT, useMoney } from "@/lib/i18n/context";
-import type { ServiceCatalogItem, ServiceCategory } from "@/lib/types";
+import { useCurrency, useT, useMoney } from "@/lib/i18n/context";
+import { currencyDef } from "@/lib/i18n/currencies";
+import { priceWithMargin } from "@/lib/money";
+import type { MarginType, ServiceCatalogItem, ServiceCategory } from "@/lib/types";
 
 type CatalogKind = "service" | "product";
 
@@ -272,6 +274,7 @@ export function ItemDialog({
   const T = useT();
   const router = useRouter();
   const supabase = createClient();
+  const currency = currencyDef(useCurrency());
   const isProduct = kind === "product";
   const L = isProduct ? T.settings.products : T.settings.services;
   const isEdit = Boolean(initial);
@@ -300,10 +303,19 @@ export function ItemDialog({
   const [name, setName] = useState(initial?.name ?? defaultName);
   const [price, setPrice] = useState<number | null>(initial?.price ?? 0);
   const [costPrice, setCostPrice] = useState<number | null>(initial?.cost_price ?? 0);
+  const [margin, setMargin] = useState<number | null>(initial?.margin ?? null);
+  const [marginType, setMarginType] = useState<MarginType>(
+    initial?.margin_type ?? "percent",
+  );
   const [sku, setSku] = useState(initial?.sku ?? "");
   const [barcode, setBarcode] = useState(initial?.barcode ?? "");
   const [saving, setSaving] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
+
+  // Runs only on edits, so opening an item never changes its stored price.
+  function reprice(cost: number | null, m: number | null, type: MarginType) {
+    if (m != null) setPrice(priceWithMargin(cost ?? 0, m, type, currency.fractionDigits));
+  }
 
   const isDuplicate = takenNames.has(name.trim().toLowerCase());
 
@@ -321,6 +333,8 @@ export function ItemDialog({
       category_id: number | null;
       price: number;
       cost_price: number;
+      margin: number | null;
+      margin_type: MarginType;
       sku: string | null;
       barcode: string | null;
     } = isProduct
@@ -329,7 +343,9 @@ export function ItemDialog({
           name: name.trim(),
           category_id: categoryId,
           price: price ?? 0,
-          cost_price: 0,
+          cost_price: costPrice ?? 0,
+          margin,
+          margin_type: marginType,
           sku: sku.trim() || null,
           barcode: barcode.trim() || null,
         }
@@ -339,6 +355,8 @@ export function ItemDialog({
           category_id: categoryId ?? defaultRoot?.id ?? null,
           price: price ?? 0,
           cost_price: costPrice ?? 0,
+          margin,
+          margin_type: marginType,
           sku: null,
           barcode: null,
         };
@@ -400,7 +418,7 @@ export function ItemDialog({
             helperText={isDuplicate ? L.duplicateName : undefined}
             fullWidth
           />
-          {isProduct ? (
+          {isProduct && (
             <>
               <TextField
                 label={T.settings.products.article}
@@ -415,19 +433,49 @@ export function ItemDialog({
                 fullWidth
               />
             </>
-          ) : (
+          )}
+          <NumberField
+            label={T.settings.services.costPrice}
+            value={costPrice}
+            onValueChange={(v) => {
+              setCostPrice(v);
+              reprice(v, margin, marginType);
+            }}
+            fullWidth
+          />
+          <Stack direction="row" spacing={1}>
             <NumberField
-              label={T.settings.services.costPrice}
-              value={costPrice}
-              onValueChange={(v) => setCostPrice(v)}
+              label={T.settings.services.margin}
+              min={0}
+              value={margin}
+              onValueChange={(v) => {
+                setMargin(v);
+                reprice(costPrice, v, marginType);
+              }}
               fullWidth
             />
-          )}
+            <TextField
+              select
+              label={T.settings.services.marginType}
+              value={marginType}
+              onChange={(e) => {
+                const type = e.target.value as MarginType;
+                setMarginType(type);
+                reprice(costPrice, margin, type);
+              }}
+              sx={{ width: 150, flexShrink: 0 }}
+            >
+              <MenuItem value="percent">%</MenuItem>
+              <MenuItem value="fixed">{currency.symbol}</MenuItem>
+            </TextField>
+          </Stack>
           <NumberField
             label={L.price}
             required
             value={price}
             onValueChange={(v) => setPrice(v)}
+            // Derived from the margin; clear the margin to set it by hand.
+            disabled={margin != null}
             fullWidth
           />
         </Stack>
@@ -559,6 +607,30 @@ export default function CatalogManager({
           : "",
     };
 
+    const costCols: ColumnDef<CatalogNode, any>[] = [
+      {
+        id: "cost_price",
+        header: T.settings.services.costPrice,
+        enableSorting: false,
+        cell: (c) =>
+          c.row.original.rowType === "item"
+            ? money(c.row.original.item.cost_price)
+            : "",
+      },
+      {
+        id: "margin",
+        header: T.settings.services.margin,
+        enableSorting: false,
+        cell: (c) => {
+          const node = c.row.original;
+          if (node.rowType !== "item") return "";
+          const { margin, margin_type } = node.item;
+          if (margin == null) return "—";
+          return margin_type === "percent" ? `${margin}%` : money(margin);
+        },
+      },
+    ];
+
     const actionsCol: ColumnDef<CatalogNode, any> = {
       id: "actions",
       header: "",
@@ -630,25 +702,12 @@ export default function CatalogManager({
           cell: (c) =>
             c.row.original.rowType === "item" ? (c.row.original.item.barcode ?? "—") : "",
         },
+        ...costCols,
         priceCol,
         actionsCol,
       ];
     }
-    return [
-      treeCol,
-      nameCol,
-      {
-        id: "cost_price",
-        header: T.settings.services.costPrice,
-        enableSorting: false,
-        cell: (c) =>
-          c.row.original.rowType === "item"
-            ? money(c.row.original.item.cost_price)
-            : "",
-      },
-      priceCol,
-      actionsCol,
-    ];
+    return [treeCol, nameCol, ...costCols, priceCol, actionsCol];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isProduct, L, T, money]);
 

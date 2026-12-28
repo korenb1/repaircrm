@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Alert,
@@ -35,21 +35,25 @@ export default function UsersManager({ users }: { users: AdminUser[] }) {
   const T = useT();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
-  const [state, action, pending] = useActionState(createUser, initialState);
   const [notice, setNotice] = useState<"created" | "roleChanged" | null>(null);
   const [role, setRole] = useState<AssignableRole>("technician");
   const [roleError, setRoleError] = useState<string | null>(null);
   const [savingRole, startSavingRole] = useTransition();
   const U = T.settings.users;
 
-  useEffect(() => {
-    if (state.ok) {
-      setNotice("created");
-      setRole("technician");
-      formRef.current?.reset();
-      router.refresh();
-    }
-  }, [state, router]);
+  const [state, action, pending] = useActionState(
+    async (prev: CreateUserState, formData: FormData) => {
+      const next = await createUser(prev, formData);
+      if (next.ok) {
+        setNotice("created");
+        setRole("technician");
+        formRef.current?.reset();
+        router.refresh();
+      }
+      return next;
+    },
+    initialState,
+  );
 
   function changeRole(userId: string, next: AssignableRole) {
     setRoleError(null);
