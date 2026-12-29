@@ -46,7 +46,7 @@ Optional records if you want to install developer version for beta tests too:
 | testapp | 14400 | A | IP of your server |
 | db-staging | 14400 | A | IP of your server |
 
-Register on [tiny.cloud](https://tiny.cloud) and get your API key for TinyMCE text redactor to work (needed to generate document templates). After registration go to the Integrate TinyMCE page and copy your API key, then go to Approwed domains page and add your domain.
+Register on [tiny.cloud](https://tiny.cloud) and get your API key for TinyMCE text editor to work (needed to generate document templates). After registration go to the Integrate TinyMCE page and copy your API key, then go to Approwed domains page and add your domain.
 
 Login to your newly created VPS or local server and execute installer:
 
@@ -71,6 +71,6 @@ If the new version is available on main branch, update banner should appear on t
 | Environment | Follows | Applied by |
 |---|---|---|
 | staging | `develop` branch of this repo | autodeploy, within ~1 minute; every push to `develop` redeploys installed app |
-| prod | release tags `<key>-v<version>` | the in-app updater (DB snapshot, automatic restore on failure) |
+| prod | release tags `v<version>` | the in-app updater (DB snapshot, automatic restore on failure) |
 
 Prod never installs an untagged commit. Updates appear in the update banner only after a new release tag is pushed, with that tag's changelog.
