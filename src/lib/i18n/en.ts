@@ -8,6 +8,7 @@ const en = {
     workflows: "Tickets",
     contacts: "Contacts",
     finances: "Finances",
+    catalog: "Catalog",
     settings: "Settings",
     profile: "Profile",
     logout: "Log out",
@@ -143,6 +144,7 @@ const en = {
       empty: "No items",
       subtotal: "Subtotal",
       total: "Total",
+      estProfit: "Estimated profit",
       conclusion: "Conclusion / recommendations for the client",
     },
     general: {
@@ -314,11 +316,8 @@ const en = {
       deleteConfirm: "Delete transfer (both sides)?",
     },
     filterPanel: {
-      title: "Filter",
       period: "Period",
       category: "Category",
-      allCategories: "All categories",
-      apply: "Apply",
       reset: "Reset",
     },
     cols: {
@@ -342,9 +341,12 @@ const en = {
     transferOut: "Transfer to «{name}»",
     transferIn: "Transfer from «{name}»",
   },
+  catalog: {
+    tabs: { services: "Services", products: "Products", bundles: "Bundles" },
+  },
   settings: {
     title: "Settings",
-    tabs: { company: "Company", catalog: "Catalog", services: "Services", products: "Products", statuses: "Statuses", finances: "Finances", documents: "Document templates", users: "Users", plugins: "Plugins" },
+    tabs: { company: "Company", directories: "Directories", statuses: "Statuses", finances: "Finances", documents: "Document templates", users: "Users", plugins: "Plugins" },
     directory: {
       devices: "Device catalog",
       malfunctions: "Malfunctions",
@@ -479,6 +481,11 @@ const en = {
       saveError: "Could not save. Please try again.",
       deleteConfirm: "Delete «{name}»?",
       deleteCategoryConfirm: "Delete category «{name}» with all its contents?",
+    },
+    bundles: {
+      newBundle: "Bundle",
+      editBundle: "Edit bundle",
+      duplicateName: "A bundle with this name already exists",
     },
     statuses: {
       newStatus: "Status",

@@ -8,6 +8,7 @@ const uk: Dict = {
     workflows: "Заявки",
     contacts: "Контакти",
     finances: "Фінанси",
+    catalog: "Каталог",
     settings: "Налаштування",
     profile: "Профіль",
     logout: "Вийти",
@@ -143,6 +144,7 @@ const uk: Dict = {
       empty: "Немає позицій",
       subtotal: "Підсумок",
       total: "Разом",
+      estProfit: "Орієнтовний прибуток",
       conclusion: "Висновок / рекомендації клієнту",
     },
     general: {
@@ -312,11 +314,8 @@ const uk: Dict = {
       deleteConfirm: "Видалити переказ (обидві сторони)?",
     },
     filterPanel: {
-      title: "Фільтр",
       period: "Період",
       category: "Категорія",
-      allCategories: "Усі категорії",
-      apply: "Застосувати",
       reset: "Скинути",
     },
     cols: {
@@ -340,9 +339,12 @@ const uk: Dict = {
     transferOut: "Переказ на «{name}»",
     transferIn: "Переказ з «{name}»",
   },
+  catalog: {
+    tabs: { services: "Послуги", products: "Товари", bundles: "Комплекти" },
+  },
   settings: {
     title: "Налаштування",
-    tabs: { company: "Компанія", catalog: "Довідник", services: "Послуги", products: "Товари", statuses: "Статуси", finances: "Фінанси", documents: "Шаблони документів", users: "Користувачі", plugins: "Плагіни" },
+    tabs: { company: "Компанія", directories: "Довідники", statuses: "Статуси", finances: "Фінанси", documents: "Шаблони документів", users: "Користувачі", plugins: "Плагіни" },
     directory: {
       devices: "Каталог пристроїв",
       malfunctions: "Несправності",
@@ -477,6 +479,11 @@ const uk: Dict = {
       saveError: "Не вдалося зберегти. Спробуйте ще раз.",
       deleteConfirm: "Видалити «{name}»?",
       deleteCategoryConfirm: "Видалити категорію «{name}» з усім вмістом?",
+    },
+    bundles: {
+      newBundle: "Комплект",
+      editBundle: "Редагувати комплект",
+      duplicateName: "Комплект з такою назвою вже існує",
     },
     statuses: {
       newStatus: "Статус",

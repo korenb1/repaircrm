@@ -24,6 +24,7 @@ export default async function TicketPage({
       payments={data.payments}
       profiles={data.profiles}
       catalog={data.catalog}
+      bundles={data.bundles}
       categories={data.categories}
       events={data.events}
       templates={data.templates as any}

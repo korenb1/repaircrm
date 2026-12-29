@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Box, Button, Paper, Stack, Typography } from "@mui/material";
+import { Box, Button, Collapse, Paper, Stack, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
@@ -29,6 +29,8 @@ import type {
   FinancialAccount,
   FinanceTransactionRow,
 } from "@/lib/types";
+
+const EMPTY_FILTER: TxFilter = { period: "all", categoryIds: [] };
 
 const signed = (kind: string, amount: number) =>
   kind === "revenue" || kind === "transfer_in" ? amount : -amount;
@@ -58,7 +60,7 @@ export default function FinancesView({
   // there were no accounts at mount).
   const selectedId = pickedId ?? accounts[0]?.id ?? null;
   const [now] = useState(() => Date.now());
-  const [filter, setFilter] = useState<TxFilter>({ period: "all", categoryId: null });
+  const [filter, setFilter] = useState<TxFilter>(EMPTY_FILTER);
 
   const [accountDialog, setAccountDialog] = useState(false);
   const [editAccount, setEditAccount] = useState<FinancialAccount | null>(null);
@@ -69,7 +71,7 @@ export default function FinancesView({
   const [transferDialog, setTransferDialog] = useState<{
     initial: TransferInitial | null;
   } | null>(null);
-  const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const accountName = useMemo(
     () => new Map(accounts.map((a) => [a.id, a.name])),
@@ -137,7 +139,10 @@ export default function FinancesView({
 
     const filtered = accountTx.filter((t) => {
       if (!inPreset(t.created_at, filter.period, now)) return false;
-      if (filter.categoryId != null && t.category_id !== filter.categoryId)
+      if (
+        filter.categoryIds.length > 0 &&
+        (t.category_id == null || !filter.categoryIds.includes(t.category_id))
+      )
         return false;
       return true;
     });
@@ -202,7 +207,7 @@ export default function FinancesView({
     router.refresh();
   }
 
-  const filterActive = filter.period !== "all" || filter.categoryId != null;
+  const filterActive = filter.period !== "all" || filter.categoryIds.length > 0;
 
   return (
     <Box sx={{ display: "flex", gap: 2, alignItems: "flex-start", flexWrap: { xs: "wrap", md: "nowrap" } }}>
@@ -257,13 +262,33 @@ export default function FinancesView({
             {T.finances.transfer}
           </Button>
           <Button
-            variant={filterActive ? "contained" : "outlined"}
+            variant={panelOpen || filterActive ? "contained" : "outlined"}
+            color={panelOpen || filterActive ? "primary" : "inherit"}
             startIcon={<FilterListIcon />}
-            onClick={(e) => setFilterAnchor(e.currentTarget)}
+            aria-expanded={panelOpen}
+            onClick={() => setPanelOpen((v) => !v)}
           >
             {T.finances.filter}
           </Button>
         </Stack>
+        <Collapse in={panelOpen} unmountOnExit>
+          <Box sx={{ borderBottom: "1px solid #eee", mb: 1.5 }}>
+            <TransactionFilterPanel
+              value={filter}
+              categories={categories}
+              onChange={setFilter}
+            />
+            {filterActive && (
+              <Button
+                variant="outlined"
+                onClick={() => setFilter(EMPTY_FILTER)}
+                sx={{ mb: 2 }}
+              >
+                {T.finances.filterPanel.reset}
+              </Button>
+            )}
+          </Box>
+        </Collapse>
 
         {selectedId == null ? (
           <Paper elevation={0} sx={{ p: 6, textAlign: "center", border: "1px dashed #cfd8dc" }}>
@@ -318,13 +343,6 @@ export default function FinancesView({
           onClose={() => setTransferDialog(null)}
         />
       )}
-      <TransactionFilterPanel
-        anchorEl={filterAnchor}
-        value={filter}
-        categories={categories}
-        onChange={setFilter}
-        onClose={() => setFilterAnchor(null)}
-      />
     </Box>
   );
 }

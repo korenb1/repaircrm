@@ -1,5 +1,5 @@
 "use client";
-// Export / Import button pair for the Settings → Catalog reference lists.
+// Export / Import button pair for the Settings → Directories reference lists.
 // Owns the hidden file input, the busy state and the result/error feedback;
 // the actual sheet shape is supplied by the parent through `onExport`/`onImport`.
 //

@@ -165,7 +165,7 @@ export interface EquipmentItem {
 
 export interface ServiceCategory {
   id: number;
-  kind: "service" | "product";
+  kind: "service" | "product" | "bundle";
   parent_id: number | null;
   name: string;
   is_default: boolean;
@@ -195,7 +195,21 @@ export interface TicketItem {
   kind: ItemKind;
   name: string;
   price: number;
+  cost_price: number; // copied from the catalog when added
   qty: number;
+}
+
+// A line of a bundle. The database keeps its name, price and cost_price in
+// step with the catalog item; catalog_id is null when that item is unknown.
+export type BundleItem = Pick<TicketItem, "kind" | "name" | "price" | "cost_price" | "qty"> & {
+  catalog_id: number | null;
+};
+
+export interface Bundle {
+  id: number;
+  name: string;
+  category_id: number | null;
+  items: BundleItem[];
 }
 
 export interface Invoice {

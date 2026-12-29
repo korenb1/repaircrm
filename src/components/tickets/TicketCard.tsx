@@ -36,6 +36,7 @@ import type {
   ServiceCategory,
   TicketEventRow,
   TicketItem,
+  Bundle,
   TicketRow,
 } from "@/lib/types";
 
@@ -132,6 +133,7 @@ export default function TicketCard({
   payments,
   profiles,
   catalog,
+  bundles,
   categories,
   events,
   templates = [],
@@ -144,6 +146,7 @@ export default function TicketCard({
   payments: Payment[];
   profiles: Profile[];
   catalog: ServiceCatalogItem[];
+  bundles: Bundle[];
   categories: ServiceCategory[];
   events: TicketEventRow[];
   templates?: DocumentTemplate[];
@@ -257,6 +260,7 @@ export default function TicketCard({
                 items={items}
                 profiles={profiles}
                 catalog={catalog}
+                bundles={bundles}
                 categories={categories}
                 conclusion={ticket.conclusion}
                 registerSave={registerSave}

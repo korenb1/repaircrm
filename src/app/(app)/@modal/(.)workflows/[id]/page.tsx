@@ -30,6 +30,7 @@ export default async function TicketModal({
         payments={data.payments}
         profiles={data.profiles}
         catalog={data.catalog}
+        bundles={data.bundles}
         categories={data.categories}
         events={data.events}
         templates={data.templates as any}

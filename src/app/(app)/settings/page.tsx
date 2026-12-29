@@ -8,8 +8,6 @@ import { loadPluginPanels, type PluginPanelData } from "@/lib/plugins/hooks";
 import { hasFullAccess } from "@/lib/types";
 import type {
   Group,
-  ServiceCatalogItem,
-  ServiceCategory,
   Malfunction,
   EquipmentItem,
   TicketStatusRow,
@@ -82,19 +80,6 @@ export default async function SettingsPage() {
     .order("sort_order")
     .order("name");
 
-  const { data: services } = await supabase
-    .from("service_catalog")
-    .select("*")
-    .order("kind")
-    .order("name");
-
-  const { data: serviceCategories } = await supabase
-    .from("service_categories")
-    .select("*")
-    .order("kind")
-    .order("sort_order")
-    .order("name");
-
   const { data: statuses } = await supabase
     .from("ticket_statuses")
     .select("*")
@@ -137,8 +122,6 @@ export default async function SettingsPage() {
       groups={(groups ?? []) as Group[]}
       malfunctions={(malfunctions ?? []) as Malfunction[]}
       equipment={(equipment ?? []) as EquipmentItem[]}
-      services={(services ?? []) as ServiceCatalogItem[]}
-      serviceCategories={(serviceCategories ?? []) as ServiceCategory[]}
       statuses={(statuses ?? []) as TicketStatusRow[]}
       transitions={(transitions ?? []) as StatusTransition[]}
       templates={(templates ?? []) as DocumentTemplate[]}

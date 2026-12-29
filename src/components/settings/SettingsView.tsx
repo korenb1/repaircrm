@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { Box, Paper, Tab, Tabs } from "@mui/material";
 import DeviceCatalogManager from "@/components/settings/DeviceCatalogManager";
-import CatalogManager from "@/components/settings/CatalogManager";
 import StatusManager from "@/components/settings/StatusManager";
 import FinanceCategoriesManager from "@/components/settings/FinanceCategoriesManager";
 import DocumentTemplatesManager from "@/components/settings/DocumentTemplatesManager";
@@ -14,8 +13,6 @@ import type { PluginPanelData } from "@/lib/plugins/hooks";
 import { hasFullAccess } from "@/lib/types";
 import type {
   Group,
-  ServiceCatalogItem,
-  ServiceCategory,
   Malfunction,
   EquipmentItem,
   TicketStatusRow,
@@ -31,8 +28,6 @@ export default function SettingsView({
   groups,
   malfunctions,
   equipment,
-  services,
-  serviceCategories,
   statuses,
   transitions,
   templates,
@@ -45,8 +40,6 @@ export default function SettingsView({
   groups: Group[];
   malfunctions: Malfunction[];
   equipment: EquipmentItem[];
-  services: ServiceCatalogItem[];
-  serviceCategories: ServiceCategory[];
   statuses: TicketStatusRow[];
   transitions: StatusTransition[];
   templates: DocumentTemplate[];
@@ -58,9 +51,9 @@ export default function SettingsView({
 }) {
   const T = useT();
   const isAdmin = role === "admin";
-  // Technicians only get the catalog, services and products tabs.
+  // Technicians only get the directories tab.
   const canManage = hasFullAccess(role);
-  const [tab, setTab] = useState(canManage ? "company" : "catalog");
+  const [tab, setTab] = useState(canManage ? "company" : "directories");
 
   return (
     <Box>
@@ -74,9 +67,7 @@ export default function SettingsView({
           sx={{ px: 2, borderBottom: "1px solid #e0e0e0" }}
         >
           {canManage && <Tab value="company" label={T.settings.tabs.company} />}
-          <Tab value="catalog" label={T.settings.tabs.catalog} />
-          <Tab value="services" label={T.settings.tabs.services} />
-          <Tab value="products" label={T.settings.tabs.products} />
+          <Tab value="directories" label={T.settings.tabs.directories} />
           {canManage && <Tab value="statuses" label={T.settings.tabs.statuses} />}
           {canManage && <Tab value="finances" label={T.settings.tabs.finances} />}
           {canManage && <Tab value="documents" label={T.settings.tabs.documents} />}
@@ -85,18 +76,12 @@ export default function SettingsView({
         </Tabs>
         <Box sx={{ p: 2 }}>
           {canManage && tab === "company" && <CompanySettingsManager company={company} />}
-          {tab === "catalog" && (
+          {tab === "directories" && (
             <DeviceCatalogManager
               groups={groups}
               malfunctions={malfunctions}
               equipment={equipment}
             />
-          )}
-          {tab === "services" && (
-            <CatalogManager kind="service" items={services} categories={serviceCategories} />
-          )}
-          {tab === "products" && (
-            <CatalogManager kind="product" items={services} categories={serviceCategories} />
           )}
           {canManage && tab === "statuses" && (
             <StatusManager statuses={statuses} transitions={transitions} />

@@ -20,6 +20,7 @@ import {
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import PeopleIcon from "@mui/icons-material/People";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
+import CategoryIcon from "@mui/icons-material/Category";
 import SettingsIcon from "@mui/icons-material/Settings";
 import LogoutIcon from "@mui/icons-material/Logout";
 import PersonIcon from "@mui/icons-material/Person";
@@ -37,6 +38,7 @@ const NAV_ITEMS = [
   { href: "/workflows", labelKey: "workflows", icon: <AssignmentIcon /> },
   { href: "/contacts", labelKey: "contacts", icon: <PeopleIcon /> },
   { href: "/finances", labelKey: "finances", icon: <AccountBalanceWalletIcon /> },
+  { href: "/catalog", labelKey: "catalog", icon: <CategoryIcon /> },
   { href: "/settings", labelKey: "settings", icon: <SettingsIcon /> },
 ] as const;
 

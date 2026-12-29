@@ -8,6 +8,7 @@ const ru: Dict = {
     workflows: "Заявки",
     contacts: "Контакты",
     finances: "Финансы",
+    catalog: "Каталог",
     settings: "Настройки",
     profile: "Профиль",
     logout: "Выйти",
@@ -143,6 +144,7 @@ const ru: Dict = {
       empty: "Нет позиций",
       subtotal: "Подытог",
       total: "Итого",
+      estProfit: "Ориентировочная прибыль",
       conclusion: "Заключение / рекомендации клиенту",
     },
     general: {
@@ -312,11 +314,8 @@ const ru: Dict = {
       deleteConfirm: "Удалить перевод (обе стороны)?",
     },
     filterPanel: {
-      title: "Фильтр",
       period: "Период",
       category: "Категория",
-      allCategories: "Все категории",
-      apply: "Применить",
       reset: "Сбросить",
     },
     cols: {
@@ -340,9 +339,12 @@ const ru: Dict = {
     transferOut: "Перевод на «{name}»",
     transferIn: "Перевод с «{name}»",
   },
+  catalog: {
+    tabs: { services: "Услуги", products: "Товары", bundles: "Комплекты" },
+  },
   settings: {
     title: "Настройки",
-    tabs: { company: "Компания", catalog: "Справочник", services: "Услуги", products: "Товары", statuses: "Статусы", finances: "Финансы", documents: "Шаблоны документов", users: "Пользователи", plugins: "Плагины" },
+    tabs: { company: "Компания", directories: "Справочники", statuses: "Статусы", finances: "Финансы", documents: "Шаблоны документов", users: "Пользователи", plugins: "Плагины" },
     directory: {
       devices: "Каталог устройств",
       malfunctions: "Неисправности",
@@ -477,6 +479,11 @@ const ru: Dict = {
       saveError: "Не удалось сохранить. Попробуйте ещё раз.",
       deleteConfirm: "Удалить «{name}»?",
       deleteCategoryConfirm: "Удалить категорию «{name}» со всем содержимым?",
+    },
+    bundles: {
+      newBundle: "Комплект",
+      editBundle: "Редактировать комплект",
+      duplicateName: "Комплект с таким названием уже существует",
     },
     statuses: {
       newStatus: "Статус",

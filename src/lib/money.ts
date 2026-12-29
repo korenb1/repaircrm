@@ -37,6 +37,14 @@ export function formatMoney(
   )(value);
 }
 
+export function itemsTotal(items: { price: number; qty: number }[]): number {
+  return items.reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
+}
+
+export function itemsProfit(items: { price: number; cost_price: number; qty: number }[]): number {
+  return itemsTotal(items.map((i) => ({ price: Number(i.price) - Number(i.cost_price), qty: i.qty })));
+}
+
 // Catalog price from its cost and margin, rounded to the currency's fraction digits.
 export function priceWithMargin(
   cost: number,

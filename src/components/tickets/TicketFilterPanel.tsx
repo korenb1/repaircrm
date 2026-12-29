@@ -32,7 +32,7 @@ export interface FilterOptions {
 
 // Multi-select via checkboxes for one category. OR within the category.
 // Uses primitive ids as Select values (no object identity pitfalls).
-function CategorySelect<T extends string | number>({
+export function CategorySelect<T extends string | number>({
   label,
   options,
   selected,
