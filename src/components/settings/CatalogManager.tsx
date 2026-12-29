@@ -31,11 +31,11 @@ import { currencyDef } from "@/lib/i18n/currencies";
 import { priceWithMargin } from "@/lib/money";
 import type { MarginType, ServiceCatalogItem, ServiceCategory } from "@/lib/types";
 
-type CatalogKind = "service" | "product";
+export type CatalogKind = "service" | "product";
 
 // A row in the tree: either a category (expandable, holds children) or a leaf
 // catalog item nested inside its category.
-type CatalogNode =
+export type CatalogNode =
   | { rowType: "category"; key: string; category: ServiceCategory; subRows: CatalogNode[] }
   | { rowType: "item"; key: string; item: ServiceCatalogItem };
 
@@ -45,7 +45,7 @@ function byOrder<T extends { sort_order?: number; name: string }>(a: T, b: T) {
 }
 
 // Build the category -> subcategory -> item tree for one kind.
-function buildTree(
+export function buildTree(
   kind: CatalogKind,
   categories: ServiceCategory[],
   items: ServiceCatalogItem[],

@@ -139,7 +139,7 @@ const uk: Dict = {
       amount: "Сума",
       technician: "Технік",
       pickItem: "Робота, послуга або товар",
-      pickItemPlaceholder: "Назва, код, SKU",
+      pickItemPlaceholder: "Назва, артикул, штрихкод",
       empty: "Немає позицій",
       subtotal: "Підсумок",
       total: "Разом",

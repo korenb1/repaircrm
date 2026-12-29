@@ -139,7 +139,7 @@ const ru: Dict = {
       amount: "Сумма",
       technician: "Техник",
       pickItem: "Работа, услуга или товар",
-      pickItemPlaceholder: "Название, код, SKU",
+      pickItemPlaceholder: "Название, артикул, штрихкод",
       empty: "Нет позиций",
       subtotal: "Подытог",
       total: "Итого",

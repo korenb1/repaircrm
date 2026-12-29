@@ -139,7 +139,7 @@ const en = {
       amount: "Amount",
       technician: "Technician",
       pickItem: "Labor, service or product",
-      pickItemPlaceholder: "Name, code, SKU",
+      pickItemPlaceholder: "Name, SKU, barcode",
       empty: "No items",
       subtotal: "Subtotal",
       total: "Total",

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   Alert,
@@ -12,6 +12,8 @@ import {
   DialogTitle,
   Grid,
   IconButton,
+  Paper,
+  type PaperProps,
   Stack,
   TextField,
   Typography,
@@ -21,22 +23,39 @@ import NumberField from "@/components/NumberField";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import AddIcon from "@mui/icons-material/Add";
+import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
+import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
 import type { ColumnDef } from "@tanstack/react-table";
 import DataTable from "@/components/ui/DataTable";
-import { ItemDialog } from "@/components/settings/CatalogManager";
+import {
+  ItemDialog,
+  buildTree,
+  type CatalogKind,
+  type CatalogNode,
+} from "@/components/settings/CatalogManager";
 import UserAvatar from "@/components/ui/UserAvatar";
 import { createClient } from "@/lib/supabase/client";
 import { useT, useMoney } from "@/lib/i18n/context";
 import type { Profile, ServiceCatalogItem, ServiceCategory, TicketItem } from "@/lib/types";
 
-// Synthetic option that opens the new-service dialog prefilled with the typed name.
-interface CreateOption {
-  __create: true;
-  name: string;
+// A visible row of the picker's category tree.
+type Opt = { node: CatalogNode; depth: number };
+
+const searchCatalog = createFilterOptions<ServiceCatalogItem>({
+  trim: true,
+  // Newlines keep a query from matching across two fields.
+  stringify: (i) => [i.name, i.sku, i.barcode].filter(Boolean).join("\n"),
+});
+
+// Dropdown paper with a footer fixed below the scrolling list.
+function PickerPaper({ footer, children, ...props }: PaperProps & { footer?: ReactNode }) {
+  return (
+    <Paper {...props}>
+      {children}
+      {footer}
+    </Paper>
+  );
 }
-type Opt = ServiceCatalogItem | CreateOption;
-const isCreate = (o: Opt): o is CreateOption => "__create" in o;
-const filterCatalog = createFilterOptions<Opt>();
 
 function EditItemDialog({
   item,
@@ -154,13 +173,21 @@ export default function ItemsTab({
 
   const [technician, setTechnician] = useState<Profile | null>(null);
   const [technicianError, setTechnicianError] = useState(false);
-  const [picked, setPicked] = useState<ServiceCatalogItem | null>(null);
-  const [name, setName] = useState("");
-  const [newServiceName, setNewServiceName] = useState<string | null>(null);
-  const [price, setPrice] = useState<number | null>(null);
-  const [qty, setQty] = useState<number | null>(1);
+  const [query, setQuery] = useState("");
+  const [pickerOpen, setPickerOpen] = useState(false);
+  // Top-level categories start open, everything below them collapsed.
+  const [expanded, setExpanded] = useState(
+    () => new Set(categories.filter((c) => c.parent_id == null).map((c) => c.id)),
+  );
+  const [newKind, setNewKind] = useState<CatalogKind | null>(null);
+  // The closing dialog hands focus back to the picker before this effect runs,
+  // so that focus still sees `true` and does not reopen the list.
+  const dialogOpen = useRef(false);
+  useEffect(() => {
+    dialogOpen.current = newKind !== null;
+  }, [newKind]);
+  const [addFailed, setAddFailed] = useState(false);
   const [concl, setConcl] = useState(conclusion ?? "");
-  const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<TicketItem | null>(null);
 
   const subtotal = useMemo(
@@ -173,35 +200,61 @@ export default function ItemsTab({
     [profiles],
   );
 
-  function pick(o: ServiceCatalogItem) {
-    setPicked(o);
-    setName(o.name);
-    setPrice(o.price);
+  const options = useMemo<Opt[]>(() => {
+    if (query.trim()) {
+      return searchCatalog(catalog, { inputValue: query, getOptionLabel: (i) => i.name }).map(
+        (item) => ({ node: { rowType: "item", key: `i${item.id}`, item }, depth: 0 }),
+      );
+    }
+    const walk = (nodes: CatalogNode[], depth: number): Opt[] =>
+      nodes.flatMap((node) => [
+        { node, depth },
+        ...(node.rowType === "category" && expanded.has(node.category.id)
+          ? walk(node.subRows, depth + 1)
+          : []),
+      ]);
+    return walk(
+      [...buildTree("service", categories, catalog), ...buildTree("product", categories, catalog)],
+      0,
+    );
+  }, [query, catalog, categories, expanded]);
+
+  function toggleCategory(id: number) {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   }
 
-  async function addItem() {
-    if (!name) return;
+  async function addItem(item: ServiceCatalogItem) {
+    setPickerOpen(false);
     if (!technician) {
       setTechnicianError(true);
       return;
     }
-    // The text can be edited after picking; then it is no longer that catalog item.
-    const item = picked?.name === name ? picked : null;
-    setBusy(true);
-    await supabase.from("ticket_items").insert({
+    setAddFailed(false);
+    const { error } = await supabase.from("ticket_items").insert({
       ticket_id: ticketId,
-      technician_id: technician?.id ?? null,
-      kind: item?.kind ?? "labor",
-      name,
-      price: price ?? item?.price ?? 0,
-      qty: qty ?? 1,
+      technician_id: technician.id,
+      kind: item.kind,
+      name: item.name,
+      price: item.price,
+      qty: 1,
     });
-    setBusy(false);
-    setPicked(null);
-    setName("");
-    setPrice(null);
-    setQty(1);
+    if (error) {
+      setAddFailed(true);
+      return;
+    }
+    setQuery("");
     router.refresh();
+  }
+
+  function openNewItem(kind: CatalogKind) {
+    setPickerOpen(false);
+    // Checked up front: the created item goes straight onto the ticket.
+    if (technician) setNewKind(kind);
+    else setTechnicianError(true);
   }
 
   async function removeItem(i: TicketItem) {
@@ -302,6 +355,11 @@ export default function ItemsTab({
 
   return (
     <Box>
+      {addFailed && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {T.common.saveError}
+        </Alert>
+      )}
       <Grid
         container
         spacing={2}
@@ -330,49 +388,69 @@ export default function ItemsTab({
             )}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 3 }}>
-          <Autocomplete<Opt, false, false, true>
-            freeSolo
-            options={catalog}
+        <Grid size={{ xs: 12, sm: 9 }}>
+          <Autocomplete<Opt>
+            options={options}
+            filterOptions={(o) => o}
+            getOptionLabel={({ node }) =>
+              node.rowType === "category" ? node.category.name : node.item.name
+            }
+            getOptionKey={(o) => o.node.key}
             disabled={locked}
-            filterOptions={(opts, state) => {
-              const matches = filterCatalog(opts, state);
-              const typed = state.inputValue.trim();
-              const exists = catalog.some(
-                (c) => c.name.trim().toLowerCase() === typed.toLowerCase(),
-              );
-              return typed && !exists
-                ? [...matches, { __create: true, name: typed }]
-                : matches;
+            open={pickerOpen}
+            openOnFocus
+            disableCloseOnSelect
+            onOpen={() => {
+              if (!dialogOpen.current) setPickerOpen(true);
             }}
-            getOptionLabel={(o) => (typeof o === "string" ? o : o.name)}
-            renderOption={(props, o) => {
-              const { key: _key, ...rest } = props as typeof props & { key?: string };
-              return (
-                <li {...rest} key={isCreate(o) ? "__create" : o.id}>
-                  {isCreate(o) ? (
-                    <Typography
-                      sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        fontWeight: 600,
-                        textTransform: "uppercase",
-                      }}
-                    >
-                      <AddIcon fontSize="small" sx={{ mr: 0.5 }} /> {T.settings.services.newService}
-                    </Typography>
-                  ) : (
-                    o.name
-                  )}
-                </li>
-              );
+            onClose={() => setPickerOpen(false)}
+            value={null}
+            inputValue={query}
+            // Ignore the resets on select and blur, so the search text survives them.
+            onInputChange={(_, v, reason) => {
+              if (reason === "input" || reason === "clear") setQuery(v);
             }}
-            value={picked}
-            onInputChange={(_, v) => setName(v)}
             onChange={(_, o) => {
-              if (!o || typeof o === "string") setPicked(null);
-              else if (isCreate(o)) setNewServiceName(o.name);
-              else pick(o);
+              if (!o) return;
+              if (o.node.rowType === "category") toggleCategory(o.node.category.id);
+              else addItem(o.node.item);
+            }}
+            renderOption={({ key, ...props }, { node, depth }) => (
+              <li key={key} {...props} style={{ paddingLeft: 12 + depth * 20 }}>
+                {node.rowType === "item" ? (
+                  <Box sx={{ pl: query.trim() ? 0 : 3.5 }}>{node.item.name}</Box>
+                ) : (
+                  <>
+                    {expanded.has(node.category.id) ? (
+                      <KeyboardArrowDownIcon fontSize="small" sx={{ mr: 1 }} />
+                    ) : (
+                      <KeyboardArrowRightIcon fontSize="small" sx={{ mr: 1 }} />
+                    )}
+                    {node.category.name}
+                  </>
+                )}
+              </li>
+            )}
+            slots={{ paper: PickerPaper }}
+            slotProps={{
+              paper: {
+                footer: (
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    // Keep focus in the input: its blur would close the list before the click lands.
+                    onMouseDown={(e) => e.preventDefault()}
+                    sx={{ p: 1, borderTop: 1, borderColor: "divider" }}
+                  >
+                    <Button startIcon={<AddIcon />} onClick={() => openNewItem("service")}>
+                      {T.settings.services.newService}
+                    </Button>
+                    <Button startIcon={<AddIcon />} onClick={() => openNewItem("product")}>
+                      {T.settings.products.newProduct}
+                    </Button>
+                  </Stack>
+                ),
+              } as PaperProps,
             }}
             renderInput={(p) => (
               <TextField
@@ -383,38 +461,6 @@ export default function ItemsTab({
               />
             )}
           />
-        </Grid>
-        <Grid size={{ xs: 6, sm: 2 }}>
-          <NumberField
-            label={T.ticket.items.price}
-            size="small"
-            value={price}
-            onValueChange={(v) => setPrice(v)}
-            disabled={locked}
-            fullWidth
-          />
-        </Grid>
-        <Grid size={{ xs: 6, sm: 2 }}>
-          <NumberField
-            label={T.ticket.items.qty}
-            size="small"
-            value={qty}
-            onValueChange={(v) => setQty(v)}
-            min={1}
-            disabled={locked}
-            fullWidth
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 2 }}>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={addItem}
-            disabled={busy || locked}
-            fullWidth
-          >
-            {T.common.add}
-          </Button>
         </Grid>
       </Grid>
       <DataTable data={items} columns={cols} dense maxHeight={360} emptyText={T.ticket.items.empty} storageKey="ticket-items" />
@@ -444,16 +490,16 @@ export default function ItemsTab({
         />
       </Stack>
 
-      {newServiceName !== null && (
+      {newKind && (
         <ItemDialog
-          kind="service"
+          kind={newKind}
           categories={categories}
           items={catalog}
           initial={null}
           presetCategory={null}
-          defaultName={newServiceName}
-          onClose={() => setNewServiceName(null)}
-          onCreated={pick}
+          defaultName={query.trim()}
+          onClose={() => setNewKind(null)}
+          onCreated={addItem}
         />
       )}
 
