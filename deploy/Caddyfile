@@ -6,6 +6,20 @@
 	email admin@domain.com
 }
 
+# storage-api sends no CORS headers (Kong used to add them), so without this the
+# browser blocks uploads from app.* with "Failed to fetch". PostgREST sends its
+# own. Any origin is fine: auth is a bearer token, not a cookie.
+(storage_cors) {
+	header >Access-Control-Allow-Origin *
+	@preflight method OPTIONS
+	header @preflight {
+		Access-Control-Allow-Methods "GET, HEAD, POST, PUT, DELETE, OPTIONS"
+		Access-Control-Allow-Headers {header.Access-Control-Request-Headers}
+		Access-Control-Max-Age 86400
+	}
+	respond @preflight 204
+}
+
 # ---------------------------------------------------------------- landing ---
 domain.com, www.domain.com {
 	root * /srv/repaircrm/landing
@@ -29,6 +43,7 @@ db.domain.com {
 		reverse_proxy 127.0.0.1:5401
 	}
 	handle_path /storage/v1/* {
+		import storage_cors
 		reverse_proxy 127.0.0.1:5402
 	}
 	respond 404
@@ -52,6 +67,7 @@ db-staging.domain.com {
 		reverse_proxy 127.0.0.1:5411
 	}
 	handle_path /storage/v1/* {
+		import storage_cors
 		reverse_proxy 127.0.0.1:5412
 	}
 	respond 404

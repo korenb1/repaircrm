@@ -135,6 +135,10 @@ Staging deploys itself; prod is manual:
 sudo -u deploy /srv/repaircrm/prod/app/deploy/deploy.sh prod
 ```
 
+Deploys never touch `/etc/caddy/Caddyfile`. When `deploy/Caddyfile` changes,
+repeat the Caddy step above by hand (it overwrites local edits such as
+`basic_auth`).
+
 `deploy.sh` runs `supabase db push` before building, so migrations land first.
 The CLI is pinned to v3 (`^3.5.0` in `package.json`); it targets the box's own
 Postgres with `--remote=<DATABASE_URL>&sslmode=disable`, since the bundled
