@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   Dialog,
@@ -27,10 +28,18 @@ export default function RouteDialog({
   // Restore the list URL, then revalidate it so changes made inside the modal
   // (e.g. a ticket just created via "Створити й відкрити") show on the
   // underlying page without a manual reload. Refreshing on close (rather than
-  // when the modal opens) keeps the route interception intact.
+  // when the modal opens) keeps the route interception intact. The refresh waits
+  // for the unmount: called together, the dialog stays up until the list reloads.
+  const closing = useRef(false);
+  useEffect(
+    () => () => {
+      if (closing.current) router.refresh();
+    },
+    [router],
+  );
   function close() {
+    closing.current = true;
     router.back();
-    router.refresh();
   }
 
   return (

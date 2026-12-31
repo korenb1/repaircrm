@@ -314,6 +314,7 @@ export default function FinancesView({
         ) : (
           <TransactionsTable
             rows={ledger}
+            pageResetKey={JSON.stringify([selectedId, filter])}
             revenueTotal={revenueTotal}
             expenseTotal={expenseTotal}
             onEdit={onEdit}

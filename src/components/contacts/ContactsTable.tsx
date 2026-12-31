@@ -130,7 +130,14 @@ export default function ContactsTable({ rows }: { rows: Row[] }) {
           {fmt(T.common.totalCount, { count: filtered.length })}
         </Typography>
       </Stack>
-      <DataTable data={filtered} columns={cols} dense fill storageKey="contacts" />
+      <DataTable
+        data={filtered}
+        columns={cols}
+        dense
+        fill
+        storageKey="contacts"
+        pageResetKey={JSON.stringify([tab, search])}
+      />
       <CreateContactDialog
         open={open}
         onClose={() => setOpen(false)}

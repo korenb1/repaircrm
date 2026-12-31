@@ -7,12 +7,10 @@ export const dynamic = "force-dynamic";
 export default async function ContactsPage() {
   const supabase = await createClient();
 
-  const { data: contacts } = await supabase
-    .from("contacts")
-    .select("*")
-    .order("first_name");
-
-  const { data: balances } = await supabase.from("contact_balances").select("*");
+  const [{ data: contacts }, { data: balances }] = await Promise.all([
+    supabase.from("contacts").select("*").order("first_name"),
+    supabase.from("contact_balances").select("*"),
+  ]);
   const balMap = new Map<number, number>(
     (balances ?? []).map((b: ContactBalance) => [b.contact_id, b.balance]),
   );

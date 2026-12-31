@@ -72,12 +72,14 @@ function CommentCell({ tx, label }: { tx: FinanceTransactionRow; label: string |
 
 export default function TransactionsTable({
   rows,
+  pageResetKey,
   revenueTotal,
   expenseTotal,
   onEdit,
   onDelete,
 }: {
   rows: LedgerRow[];
+  pageResetKey: string;
   revenueTotal: number;
   expenseTotal: number;
   onEdit: (tx: FinanceTransactionRow) => void;
@@ -179,5 +181,13 @@ export default function TransactionsTable({
     [onEdit, onDelete, revenueTotal, expenseTotal, T, money],
   );
 
-  return <DataTable data={rows} columns={cols} fill storageKey="finance-ledger" />;
+  return (
+    <DataTable
+      data={rows}
+      columns={cols}
+      fill
+      storageKey="finance-ledger"
+      pageResetKey={pageResetKey}
+    />
+  );
 }

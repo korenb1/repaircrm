@@ -233,11 +233,12 @@ export default function TicketsTable({
       overdue = 0,
       receivable = 0;
     for (const r of rows) {
-      // The cards cover open tickets only; closed ones count as settled.
+      // The cards cover open tickets only.
       if (terminalKeys.has(r.status)) continue;
       if (currentUserId && r.technician_id === currentUserId) mine++;
       if (r.due_date && new Date(r.due_date).getTime() < now) overdue++;
-      receivable += Math.max(0, (r.price ?? 0) - (r.paid ?? 0));
+      // Payment is due once the repair is ready, as in the contact_balances view.
+      if (r.status === "ready") receivable += Math.max(0, (r.price ?? 0) - (r.paid ?? 0));
     }
     return { mine, overdue, receivable };
   }, [rows, currentUserId, now, terminalKeys]);
@@ -494,7 +495,14 @@ export default function TicketsTable({
           )}
         </Box>
       </Collapse>
-      <DataTable data={filtered} columns={cols} dense fill storageKey="tickets" />
+      <DataTable
+        data={filtered}
+        columns={cols}
+        dense
+        fill
+        storageKey="tickets"
+        pageResetKey={JSON.stringify([search, criteria])}
+      />
       <CreateTicketDialog open={open} onClose={() => setOpen(false)} />
       <SaveFilterDialog
         open={saveOpen}

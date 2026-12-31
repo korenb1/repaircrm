@@ -56,6 +56,9 @@ interface DataTableProps<T> {
   dense?: boolean;
   /** rows per page; pagination only shows when data exceeds it, or always with `fill`. Default 50. */
   pageSize?: number;
+  /** the active search/filter, for flat tables. When set, the page survives a data refresh and
+   *  returns to the first only when this or the sorting changes. */
+  pageResetKey?: string;
   /** when set, column order + sizes persist in localStorage under this key. */
   storageKey?: string;
   /** when set, rows become a tree; return a row's children (or undefined for leaves). */
@@ -140,6 +143,7 @@ export default function DataTable<T>({
   fill = false,
   dense = false,
   pageSize = 50,
+  pageResetKey,
   storageKey,
   getSubRows,
   getRowId,
@@ -152,7 +156,20 @@ export default function DataTable<T>({
   const [columnOrder, setColumnOrder] = useState<string[]>(initialOrder);
   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
   const [expanded, setExpanded] = useState<ExpandedState>(defaultExpanded);
-  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize });
+  const [storedPagination, setPagination] = useState({ pageIndex: 0, pageSize });
+  const firstPage = () => setPagination((p) => ({ ...p, pageIndex: 0 }));
+  const [prevResetKey, setPrevResetKey] = useState(pageResetKey);
+  if (prevResetKey !== pageResetKey) {
+    setPrevResetKey(pageResetKey);
+    firstPage();
+  }
+  const keepPage = pageResetKey !== undefined;
+  // A refresh can leave fewer pages than before.
+  const lastPage = Math.max(0, Math.ceil(data.length / pageSize) - 1);
+  const pagination =
+    keepPage && storedPagination.pageIndex > lastPage
+      ? { ...storedPagination, pageIndex: lastPage }
+      : storedPagination;
   const hydrated = useRef(false);
 
   // Load persisted order + sizes from browser storage after mount (per-browser,
@@ -199,11 +216,15 @@ export default function DataTable<T>({
     data,
     columns,
     state: { sorting, columnOrder, columnSizing, expanded, pagination },
-    onSortingChange: setSorting,
+    onSortingChange: (next) => {
+      setSorting(next);
+      firstPage();
+    },
     onColumnOrderChange: setColumnOrder,
     onColumnSizingChange: setColumnSizing,
     onExpandedChange: setExpanded,
     onPaginationChange: setPagination,
+    autoResetPageIndex: !keepPage,
     columnResizeMode: "onChange",
     enableColumnResizing: true,
     defaultColumn: { minSize: 60, size: 160 },
