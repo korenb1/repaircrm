@@ -23,8 +23,9 @@ const en = {
     passkeyError: "Passkey sign-in failed",
   },
   itemKinds: {
+    // Both read "Labor": older lines are stored as labor, catalog ones as service.
     labor: "Labor",
-    service: "Service",
+    service: "Labor",
     product: "Product",
   },
   statusGroups: {
@@ -139,7 +140,7 @@ const en = {
       qty: "Qty",
       amount: "Amount",
       technician: "Technician",
-      pickItem: "Labor, service or product",
+      pickItem: "Labor or product",
       pickItemPlaceholder: "Name, SKU, barcode",
       empty: "No items",
       subtotal: "Subtotal",
@@ -431,13 +432,20 @@ const en = {
         model: "Model",
         modification: "Modification",
         elements: "Elements",
+        itemType: "Type",
+        item: "Item",
       },
       nothingToExport: "Nothing to export",
       importedDevices:
         "Added: groups — {groups}, brands — {brands}, models — {models}, modifications — {modifications}",
       importedElements: "Added {inserted} of {rows} rows",
+      importedCatalog: "Added: {title} — {items}, categories — {categories}",
       nothingNew: "Everything in the file already exists — nothing added",
       skipped: "Skipped {count} row(s) with an empty parent column: {rows}",
+      skippedItems:
+        "Skipped {count} row(s) with no name, a repeated name, a gap in the categories or an unreadable number or margin type: {rows}",
+      skippedBundles:
+        "Bundles not added because of {count} row(s) with an item that is not in the catalog, a different category or an unreadable number: {rows}",
       errBadFile:
         "Could not read the file. Only .xlsx is supported — re-save the file as .xlsx and try again.",
       errTooLarge: "File is too large (limit {mb} MB)",

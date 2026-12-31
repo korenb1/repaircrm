@@ -24,7 +24,7 @@ const uk: Dict = {
   },
   itemKinds: {
     labor: "Робота",
-    service: "Послуга",
+    service: "Робота",
     product: "Товар",
   },
   statusGroups: {
@@ -139,7 +139,7 @@ const uk: Dict = {
       qty: "К-сть",
       amount: "Сума",
       technician: "Технік",
-      pickItem: "Робота, послуга або товар",
+      pickItem: "Робота або товар",
       pickItemPlaceholder: "Назва, артикул, штрихкод",
       empty: "Немає позицій",
       subtotal: "Підсумок",
@@ -429,13 +429,20 @@ const uk: Dict = {
         model: "Модель",
         modification: "Модифікація",
         elements: "Елементи",
+        itemType: "Тип",
+        item: "Позиція",
       },
       nothingToExport: "Немає чого експортувати",
       importedDevices:
         "Додано: групи — {groups}, бренди — {brands}, моделі — {models}, модифікації — {modifications}",
       importedElements: "Додано {inserted} з {rows} рядків",
+      importedCatalog: "Додано: {title} — {items}, категорії — {categories}",
       nothingNew: "Усе з файлу вже є — нічого не додано",
       skipped: "Пропущено рядків з незаповненою батьківською колонкою — {count}: {rows}",
+      skippedItems:
+        "Пропущено рядків без назви, з повтором назви, пропуском у категоріях, хибним числом або типом націнки — {count}: {rows}",
+      skippedBundles:
+        "Не додано комплекти з рядками, де позиції немає в каталозі, інша категорія або хибне число — {count}: {rows}",
       errBadFile:
         "Не вдалося прочитати файл. Підтримується лише .xlsx — збережіть файл як .xlsx і спробуйте знову.",
       errTooLarge: "Файл завеликий (ліміт {mb} МБ)",

@@ -24,7 +24,7 @@ const ru: Dict = {
   },
   itemKinds: {
     labor: "Работа",
-    service: "Услуга",
+    service: "Работа",
     product: "Товар",
   },
   statusGroups: {
@@ -139,7 +139,7 @@ const ru: Dict = {
       qty: "Кол-во",
       amount: "Сумма",
       technician: "Техник",
-      pickItem: "Работа, услуга или товар",
+      pickItem: "Работа или товар",
       pickItemPlaceholder: "Название, артикул, штрихкод",
       empty: "Нет позиций",
       subtotal: "Подытог",
@@ -429,13 +429,20 @@ const ru: Dict = {
         model: "Модель",
         modification: "Модификация",
         elements: "Элементы",
+        itemType: "Тип",
+        item: "Позиция",
       },
       nothingToExport: "Нечего экспортировать",
       importedDevices:
         "Добавлено: группы — {groups}, бренды — {brands}, модели — {models}, модификации — {modifications}",
       importedElements: "Добавлено {inserted} из {rows} строк",
+      importedCatalog: "Добавлено: {title} — {items}, категории — {categories}",
       nothingNew: "Всё из файла уже есть — ничего не добавлено",
       skipped: "Пропущено строк с незаполненной родительской колонкой — {count}: {rows}",
+      skippedItems:
+        "Пропущено строк без названия, с повтором названия, пропуском в категориях, неверным числом или типом наценки — {count}: {rows}",
+      skippedBundles:
+        "Не добавлены комплекты со строками, где позиции нет в каталоге, другая категория или неверное число — {count}: {rows}",
       errBadFile:
         "Не удалось прочитать файл. Поддерживается только .xlsx — сохраните файл как .xlsx и повторите.",
       errTooLarge: "Файл слишком большой (лимит {mb} МБ)",

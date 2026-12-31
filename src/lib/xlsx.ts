@@ -48,7 +48,8 @@ export async function readXlsxMatrix(file: File): Promise<string[][]> {
 
 // Writes a sheet and triggers the browser download. `headers` become a bold
 // frozen first row; every body cell is written as text so values like "12.5"
-// or "0123" survive the round trip unchanged.
+// or "0123" survive the round trip unchanged. The last header repeats over any
+// extra columns the rows have (category levels).
 export async function writeXlsxFile(
   fileName: string,
   sheetName: string,
@@ -57,15 +58,18 @@ export async function writeXlsxFile(
 ): Promise<void> {
   const writeXlsx = (await import("write-excel-file/browser")).default;
 
+  const width = rows.reduce((max, row) => Math.max(max, row.length), headers.length);
+  const titles = Array.from({ length: width }, (_, i) => headers[i] ?? headers[headers.length - 1]);
+
   const data = [
-    headers.map((h) => ({ value: h, fontWeight: "bold" as const, type: String })),
-    ...rows.map((row) => headers.map((_, i) => ({ value: row[i] ?? "", type: String }))),
+    titles.map((h) => ({ value: h, fontWeight: "bold" as const, type: String })),
+    ...rows.map((row) => titles.map((_, i) => ({ value: row[i] ?? "", type: String }))),
   ];
 
   await writeXlsx(data, {
     sheet: sheetName,
     stickyRowsCount: 1,
-    columns: headers.map(() => ({ width: 24 })),
+    columns: titles.map(() => ({ width: 24 })),
   }).toFile(fileName);
 }
 

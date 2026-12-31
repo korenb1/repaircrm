@@ -25,8 +25,11 @@ import type { ColumnDef } from "@tanstack/react-table";
 import NumberField from "@/components/NumberField";
 import DataTable from "@/components/ui/DataTable";
 import { createClient } from "@/lib/supabase/client";
-import { useT, useMoney } from "@/lib/i18n/context";
+import { useCurrency, useMoney, useT } from "@/lib/i18n/context";
+import { fmt } from "@/lib/i18n";
+import { currencyDef } from "@/lib/i18n/currencies";
 import { itemsTotal } from "@/lib/money";
+import CatalogIoButtons from "@/components/settings/CatalogIoButtons";
 import BundleDialog from "@/components/catalog/BundleDialog";
 import {
   ItemDialog,
@@ -34,6 +37,12 @@ import {
   flattenCategories,
   type CatalogNode,
 } from "@/components/catalog/ItemDialog";
+import {
+  exportBundles,
+  exportCatalogItems,
+  importBundles,
+  importCatalogItems,
+} from "@/lib/service-catalog-io";
 import type { Bundle, ServiceCatalogItem, ServiceCategory } from "@/lib/types";
 
 type Kind = ServiceCategory["kind"];
@@ -199,11 +208,18 @@ export default function CatalogManager({
 }) {
   const T = useT();
   const money = useMoney();
+  const currency = currencyDef(useCurrency());
   const router = useRouter();
   const supabase = createClient();
   const isProduct = kind === "product";
   const isBundle = kind === "bundle";
   const L = isProduct ? T.settings.products : T.settings.services;
+  const IO = T.settings.io;
+  const title = isBundle
+    ? T.catalog.tabs.bundles
+    : isProduct
+      ? T.catalog.tabs.products
+      : T.catalog.tabs.services;
 
   const [catDialog, setCatDialog] = useState<
     { initial: ServiceCategory | null; presetParent: number | null } | null
@@ -417,8 +433,53 @@ export default function CatalogManager({
 
   return (
     <Box>
-      <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
+      <Stack direction="row" spacing={1} useFlexGap sx={{ mb: 2, flexWrap: "wrap" }}>
         <Box sx={{ flexGrow: 1 }} />
+        <CatalogIoButtons
+          fileBase={`${kind}s`}
+          sheetName={title}
+          headers={[
+            ...(kind === "bundle"
+              ? [
+                  T.settings.bundles.newBundle,
+                  IO.cols.itemType,
+                  IO.cols.item,
+                  T.ticket.items.qty,
+                  L.price,
+                ]
+              : [
+                  L.name,
+                  ...(isProduct
+                    ? [T.settings.products.article, T.settings.products.barcode]
+                    : []),
+                  T.settings.services.costPrice,
+                  T.settings.services.margin,
+                  T.settings.services.marginType,
+                  L.price,
+                ]),
+            L.category,
+            L.newSubcategory,
+          ]}
+          onExport={() =>
+            kind === "bundle"
+              ? exportBundles(supabase, T.itemKinds)
+              : exportCatalogItems(supabase, kind, currency.symbol)
+          }
+          onImport={async (matrix) => {
+            const result =
+              kind === "bundle"
+                ? await importBundles(supabase, matrix)
+                : await importCatalogItems(supabase, kind, matrix, currency.fractionDigits);
+            router.refresh();
+            return result;
+          }}
+          formatImported={({ inserted, skipped }) =>
+            inserted.items + inserted.categories + skipped.length === 0
+              ? IO.nothingNew
+              : fmt(IO.importedCatalog, { title, ...inserted })
+          }
+          skippedText={isBundle ? IO.skippedBundles : IO.skippedItems}
+        />
         <Button
           variant="outlined"
           startIcon={<AddIcon />}

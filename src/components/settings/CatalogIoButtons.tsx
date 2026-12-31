@@ -1,5 +1,6 @@
 "use client";
-// Export / Import button pair for the Settings → Directories reference lists.
+// Export / Import button pair for the Settings → Directories reference lists
+// and the Catalog page.
 // Owns the hidden file input, the busy state and the result/error feedback;
 // the actual sheet shape is supplied by the parent through `onExport`/`onImport`.
 //
@@ -33,6 +34,7 @@ export default function CatalogIoButtons({
   onExport,
   onImport,
   formatImported,
+  skippedText,
 }: {
   // Download name stem — a date is appended: "device-catalog-2026-08-23.xlsx".
   fileBase: string;
@@ -42,6 +44,8 @@ export default function CatalogIoButtons({
   onImport: (matrix: string[][]) => Promise<ImportResult>;
   // Turns a successful result into the confirmation message.
   formatImported: (result: ImportResult) => string;
+  // Why rows were skipped, with {count} and {rows}; default: an empty parent column.
+  skippedText?: string;
 }) {
   const T = useT();
   const IO = T.settings.io;
@@ -86,7 +90,7 @@ export default function CatalogIoButtons({
       const parts = [formatImported(result)];
       if (result.skipped.length > 0) {
         parts.push(
-          fmt(IO.skipped, {
+          fmt(skippedText ?? IO.skipped, {
             count: result.skipped.length,
             // Cap the row list so a badly-shaped file can't produce a
             // thousand-number message.
