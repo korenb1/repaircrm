@@ -222,6 +222,8 @@ export default function AppShell({
           display: "flex",
           flexDirection: "column",
           minWidth: 0,
+          // A data-fill-page page fits the window: its table scrolls inside and the pager stays in view.
+          "&:has([data-fill-page])": { height: "100dvh" },
         }}
       >
         <AppBar
@@ -246,7 +248,13 @@ export default function AppShell({
 
         <Box
           component="main"
-          sx={{ flexGrow: 1, minWidth: 0, p: { xs: 1, sm: 2 } }}
+          sx={{
+            flexGrow: 1,
+            minWidth: 0,
+            p: { xs: 1, sm: 2 },
+            "&:has(> [data-fill-page])": { display: "flex", flexDirection: "column" },
+            "& > [data-fill-page]": { flexGrow: 1 },
+          }}
         >
           {showUpdates && <UpdateBanner />}
           {children}

@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useMemo } from "react";
 import type { TicketStatusRow, StatusTransition } from "@/lib/types";
 
 interface StatusContextValue {
@@ -63,8 +63,11 @@ export function useAllowedTargets(current: string): TicketStatusRow[] {
   return statuses.filter((s) => allowed.has(s.key));
 }
 
-// Terminal status keys (used by overdue logic).
+// Terminal status keys: closed tickets are never overdue and are left out of the summary cards.
 export function useTerminalKeys(): Set<string> {
   const { statuses } = useContext(StatusContext);
-  return new Set(statuses.filter((s) => s.is_terminal).map((s) => s.key));
+  return useMemo(
+    () => new Set(statuses.filter((s) => s.is_terminal).map((s) => s.key)),
+    [statuses],
+  );
 }

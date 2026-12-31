@@ -1,6 +1,6 @@
 {
   "name": "repaircrm-app",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "scripts": {
     "predev": "tsx scripts/plugins-gen.ts",

@@ -51,8 +51,10 @@ interface DataTableProps<T> {
   columns: ColumnDef<T, any>[];
   emptyText?: string;
   maxHeight?: number | string;
+  /** take the height left on a data-fill-page page instead of maxHeight; the pager sits at the bottom. */
+  fill?: boolean;
   dense?: boolean;
-  /** rows per page; pagination only shows when data exceeds it. Default 50. */
+  /** rows per page; pagination only shows when data exceeds it, or always with `fill`. Default 50. */
   pageSize?: number;
   /** when set, column order + sizes persist in localStorage under this key. */
   storageKey?: string;
@@ -135,6 +137,7 @@ export default function DataTable<T>({
   columns,
   emptyText,
   maxHeight = "calc(100vh - 230px)",
+  fill = false,
   dense = false,
   pageSize = 50,
   storageKey,
@@ -241,18 +244,22 @@ export default function DataTable<T>({
   const leafCount = table.getVisibleLeafColumns().length;
 
   const totalRows = table.getFilteredRowModel().rows.length;
-  const showPagination = totalRows > pagination.pageSize;
+  const showPagination = fill || totalRows > pagination.pageSize;
   const headerIds = table.getVisibleLeafColumns().map((c: Column<T>) => c.id);
   const hasFooter = columns.some((c) => c.footer != null);
 
   return (
-    <Box>
+    <Box
+      // 0px, not 0%: a percentage would fall back to the full table height. The minimum keeps
+      // rows visible on short screens, where the page scrolls instead.
+      sx={fill ? { flex: "1 1 0px", minHeight: 300, display: "flex", flexDirection: "column" } : undefined}
+    >
       <DndContext
         sensors={sensors}
         modifiers={[restrictToHorizontalAxis]}
         onDragEnd={handleDragEnd}
       >
-        <TableContainer ref={containerRef} component={Paper} sx={{ maxHeight, width: "100%" }}>
+        <TableContainer ref={containerRef} component={Paper} sx={{ maxHeight: fill ? "none" : maxHeight, width: "100%" }}>
           <Table
             stickyHeader
             size={dense ? "small" : "medium"}
@@ -359,6 +366,7 @@ export default function DataTable<T>({
           labelRowsPerPage=""
           onPageChange={(_, p) => table.setPageIndex(p)}
           onRowsPerPageChange={() => {}}
+          sx={fill ? { mt: "auto", flexShrink: 0 } : undefined}
         />
       )}
     </Box>

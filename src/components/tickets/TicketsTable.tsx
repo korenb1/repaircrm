@@ -233,13 +233,10 @@ export default function TicketsTable({
       overdue = 0,
       receivable = 0;
     for (const r of rows) {
+      // The cards cover open tickets only; closed ones count as settled.
+      if (terminalKeys.has(r.status)) continue;
       if (currentUserId && r.technician_id === currentUserId) mine++;
-      if (
-        r.due_date &&
-        new Date(r.due_date).getTime() < now &&
-        !terminalKeys.has(r.status)
-      )
-        overdue++;
+      if (r.due_date && new Date(r.due_date).getTime() < now) overdue++;
       receivable += Math.max(0, (r.price ?? 0) - (r.paid ?? 0));
     }
     return { mine, overdue, receivable };
@@ -385,6 +382,8 @@ export default function TicketsTable({
         accessorFn: (r) => r.due_date ?? "",
         cell: (c) => {
           const d = relativeDue(c.row.original.due_date);
+          // How late it is no longer matters once the ticket is closed.
+          const closed = terminalKeys.has(c.row.original.status);
           return (
             <Box>
               <Stack direction="row" spacing={0.5} sx={{
@@ -392,11 +391,11 @@ export default function TicketsTable({
               }}>
                 <Typography
                   variant="body2"
-                  color={d.overdue ? "error" : "text.primary"}
+                  sx={{ color: closed ? "text.secondary" : d.overdue ? "error.main" : "text.primary" }}
                 >
-                  {d.relative}
+                  {closed ? "—" : d.relative}
                 </Typography>
-                {d.overdue && <AccessTimeIcon color="error" sx={{ fontSize: 14 }} />}
+                {!closed && d.overdue && <AccessTimeIcon color="error" sx={{ fontSize: 14 }} />}
               </Stack>
               <Typography variant="caption" sx={{
                 color: "text.secondary"
@@ -408,11 +407,11 @@ export default function TicketsTable({
         },
       },
     ],
-    [T, money],
+    [T, money, terminalKeys],
   );
 
   return (
-    <Box>
+    <Box data-fill-page sx={{ display: "flex", flexDirection: "column" }}>
       <SummaryCards
         mine={summary.mine}
         overdue={summary.overdue}
@@ -495,7 +494,7 @@ export default function TicketsTable({
           )}
         </Box>
       </Collapse>
-      <DataTable data={filtered} columns={cols} dense storageKey="tickets" />
+      <DataTable data={filtered} columns={cols} dense fill storageKey="tickets" />
       <CreateTicketDialog open={open} onClose={() => setOpen(false)} />
       <SaveFilterDialog
         open={saveOpen}

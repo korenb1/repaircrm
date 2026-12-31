@@ -1,7 +1,7 @@
 "use client";
 import { useMemo } from "react";
 import Link from "next/link";
-import { Box, IconButton, Stack, Typography } from "@mui/material";
+import { IconButton, Stack, Typography } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -179,9 +179,5 @@ export default function TransactionsTable({
     [onEdit, onDelete, revenueTotal, expenseTotal, T, money],
   );
 
-  return (
-    <Box>
-      <DataTable data={rows} columns={cols} storageKey="finance-ledger" />
-    </Box>
-  );
+  return <DataTable data={rows} columns={cols} fill storageKey="finance-ledger" />;
 }

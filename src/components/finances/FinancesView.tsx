@@ -210,9 +210,22 @@ export default function FinancesView({
   const filterActive = filter.period !== "all" || filter.categoryIds.length > 0;
 
   return (
-    <Box sx={{ display: "flex", gap: 2, alignItems: "flex-start", flexWrap: { xs: "wrap", md: "nowrap" } }}>
+    <Box data-fill-page sx={{ display: "flex", gap: 2, flexDirection: { xs: "column", md: "row" } }}>
       {/* Left: account cards */}
-      <Stack spacing={1.5} sx={{ width: { xs: "100%", md: 280 }, flexShrink: 0 }}>
+      <Stack
+        spacing={1.5}
+        sx={{
+          flexShrink: 0,
+          // Beside the ledger a long list scrolls by itself instead of stretching the page.
+          // The margin/padding pair leaves room for the card shadows (280px + 2 × 16px).
+          width: { md: 312 },
+          m: { md: -2 },
+          p: { md: 2 },
+          contain: { md: "size" },
+          overflowY: { md: "auto" },
+          "& > *": { flexShrink: 0 },
+        }}
+      >
         {accounts.map((a) => (
           <AccountCard
             key={a.id}
@@ -233,7 +246,7 @@ export default function FinancesView({
       </Stack>
 
       {/* Right: toolbar + ledger */}
-      <Box sx={{ flexGrow: 1, minWidth: 0, width: "100%" }}>
+      <Box sx={{ flexGrow: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
         <Stack direction="row" spacing={1} sx={{ mb: 2, flexWrap: "wrap" }}>
           <Button
             variant="contained"

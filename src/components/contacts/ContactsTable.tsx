@@ -94,7 +94,7 @@ export default function ContactsTable({ rows }: { rows: Row[] }) {
   );
 
   return (
-    <Box>
+    <Box data-fill-page sx={{ display: "flex", flexDirection: "column" }}>
       <Tabs
         value={tab}
         onChange={(_, v) => setTab(v)}
@@ -130,7 +130,7 @@ export default function ContactsTable({ rows }: { rows: Row[] }) {
           {fmt(T.common.totalCount, { count: filtered.length })}
         </Typography>
       </Stack>
-      <DataTable data={filtered} columns={cols} dense storageKey="contacts" />
+      <DataTable data={filtered} columns={cols} dense fill storageKey="contacts" />
       <CreateContactDialog
         open={open}
         onClose={() => setOpen(false)}

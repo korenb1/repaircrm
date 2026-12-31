@@ -58,7 +58,8 @@ services:
       PGRST_DB_SCHEMAS: public
       PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
       PGRST_DB_ANON_ROLE: anon
-      PGRST_DB_MAX_ROWS: 1000
+      # shortcut: lists load whole tables and are cut off silently above this; page the queries before any table nears it.
+      PGRST_DB_MAX_ROWS: 100000
       PGRST_JWT_SECRET: ${JWT_SECRET}
       PGRST_DB_USE_LEGACY_GUCS: "false"
       PGRST_APP_SETTINGS_JWT_SECRET: ${JWT_SECRET}
